@@ -1,0 +1,17 @@
+rules_version = '2';
+// Paste into Firebase console > Firestore Database > Rules, then Publish.
+// The app can only add to the anonymous counters in Stats/usage. Nobody can read them from the web;
+// view the numbers in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /Stats/usage {
+      allow read: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['count', 'tz', 'views'])
+        && request.resource.data.count is int
+        && (resource == null || request.resource.data.count >= resource.data.count);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

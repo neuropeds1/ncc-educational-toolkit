@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NeuroCrit Learn</title>
+  <meta name="description" content="Neurocritical care learning: topic modules, quizzes, bedside calculators and algorithms. Works offline.">
+  <meta name="theme-color" content="#0f4c5c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" aria-label="Back" hidden>&#8592;</button>
+    <a href="#/" class="brand">NeuroCrit <span>Learn</span></a>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="textSizeBtn" aria-label="Change text size" title="Text size">A<small>A</small></button>
+      <a class="icon-btn" href="#/search" aria-label="Search" title="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
+    </div>
+  </header>
+
+  <div id="offlineBar" class="offline-bar" hidden>Offline: everything you have opened still works.</div>
+
+  <main id="view" tabindex="-1" aria-live="polite"></main>
+
+  <nav class="bottomnav" aria-label="Sections">
+    <a href="#/learn" data-tab="learn"><span class="ico">&#128214;</span>Learn</a>
+    <a href="#/quiz" data-tab="quiz"><span class="ico">&#10003;</span>Quiz</a>
+    <a href="#/tools" data-tab="tools"><span class="ico">&#8721;</span>Tools</a>
+    <a href="#/algo" data-tab="algo"><span class="ico">&#10132;</span>Pathways</a>
+    <a href="#/saved" data-tab="saved"><span class="ico">&#9733;</span>Saved</a>
+  </nav>
+
+  <!-- Content (plain scripts so the app also opens from file:// for local review) -->
+  <script src="content/modules.js"></script>
+  <script src="content/quiz.js"></script>
+  <script src="content/algorithms.js"></script>
+  <script src="js/calculators.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
