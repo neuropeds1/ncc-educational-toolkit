@@ -334,7 +334,10 @@
     if (e.target.id === "nextQ") { session.i++; session.answered = false; return render(); }
     if (e.target.id === "again") { session = null; return render(); }
     if (e.target.id === "resetQuiz") {
-      if (confirm("Reset all quiz progress on this device?")) { store.set("quiz", {}); render(); }
+      const b = e.target;
+      if (b.dataset.armed) { store.set("quiz", {}); render(); return; }
+      b.dataset.armed = "1"; b.textContent = "Tap again to erase all quiz progress";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Reset quiz progress"; } }, 4000);
       return;
     }
     if (e.target.id === "showDisclaimer") return disclaimer(true);
@@ -411,6 +414,14 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
+  // When previewed on claude.ai, keep the current screen across page reloads.
   render();
+  const hot = window.claude && window.claude.hot;
+  if (hot) {
+    try {
+      hot.snapshot(() => ({ hash: location.hash }));
+      hot.ready((d) => { if (d && d.hash && d.hash !== location.hash) location.hash = d.hash; });
+    } catch (e) { /* preview helper unavailable */ }
+  }
   disclaimer(false);
 })();
