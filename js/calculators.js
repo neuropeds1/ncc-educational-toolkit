@@ -11,6 +11,10 @@ window.NCC = window.NCC || {};
   const r1 = (x) => Math.round(x * 10) / 10;
   const r0 = (x) => Math.round(x);
   const yn = [ { v: 0, l: "No" }, { v: 1, l: "Yes" } ];
+  const sev4 = [ { v: 0, l: "Nil" }, { v: 1, l: "Mild" }, { v: 2, l: "Moderate" }, { v: 3, l: "Severe" } ];
+  const motor = [ { v: 0, l: "0 No drift" }, { v: 1, l: "1 Drift" }, { v: 2, l: "2 Some effort against gravity" }, { v: 3, l: "3 No effort against gravity" }, { v: 4, l: "4 No movement" }, { v: "UN", l: "UN Amputation or joint fusion" } ];
+  const delir = `<p>Look for and treat causes: infection, hypoxia, drugs (benzodiazepines, anticholinergics), withdrawal, metabolic disturbance, pain, sleep disruption, and a new neurological event.</p>`;
+  const dciHtml = `<p class="muted">Applies to aneurysmal SAH. All patients still need nimodipine and close neurological monitoring for DCI on days 3–14.</p>`;
 
   NCC.calculators = [
 
@@ -53,7 +57,7 @@ window.NCC = window.NCC || {};
       if ([v.e, v.m, v.b, v.r].some((x) => x == null)) return null;
       const t = v.e + v.m + v.b + v.r;
       return { big: `${t} / 16`, label: `E${v.e} M${v.m} B${v.b} R${v.r}`, alert: t <= 8,
-        html: t === 0 ? `<p>A FOUR score of 0 should prompt evaluation for brainstem death (see the <a href="#/module/bsd">brainstem death module</a>).</p>` : "" };
+        html: t === 0 ? `<p>A FOUR score of 0 should prompt evaluation for brain death (see the <a href="#/module/bsd">brain death module</a>).</p>` : "" };
     } },
 
   /* ---------------- ICH score ---------------- */
@@ -222,7 +226,289 @@ window.NCC = window.NCC || {};
       </table></div>
       <p class="muted">Doses follow the AES 2016 guideline. Children: check your local paediatric protocol; phenytoin infusion rate ≤1 mg/kg/min.</p>`;
       return { big: `${w} kg`, label: "Doses for this weight", html };
+    } },
+
+  /* ================= STROKE ================= */
+  /* ---------------- NIHSS ---------------- */
+  { id: "nihss", title: "NIH Stroke Scale (NIHSS)", short: "Stroke severity, 0–42; use the certified item-by-item technique", module: "stroke", pmid: "2749846",
+    fields: [
+      { id: "i1a", type: "seg", stack: true, label: "1a Level of consciousness", options: [
+        { v: 0, l: "0 Alert" }, { v: 1, l: "1 Not alert, arousable by minor stimulation" }, { v: 2, l: "2 Not alert, needs repeated or painful stimulation" }, { v: 3, l: "3 Unresponsive, or reflex responses only" } ] },
+      { id: "i1b", type: "seg", stack: true, label: "1b LOC questions (month, age)", options: [ { v: 0, l: "0 Both correct" }, { v: 1, l: "1 One correct" }, { v: 2, l: "2 Neither correct" } ] },
+      { id: "i1c", type: "seg", stack: true, label: "1c LOC commands (open and close eyes, grip and release)", options: [ { v: 0, l: "0 Both correct" }, { v: 1, l: "1 One correct" }, { v: 2, l: "2 Neither correct" } ] },
+      { id: "i2", type: "seg", stack: true, label: "2 Best gaze", options: [ { v: 0, l: "0 Normal" }, { v: 1, l: "1 Partial gaze palsy" }, { v: 2, l: "2 Forced deviation or total gaze paresis" } ] },
+      { id: "i3", type: "seg", stack: true, label: "3 Visual fields", options: [ { v: 0, l: "0 No visual loss" }, { v: 1, l: "1 Partial hemianopia" }, { v: 2, l: "2 Complete hemianopia" }, { v: 3, l: "3 Bilateral hemianopia (including cortical blindness)" } ] },
+      { id: "i4", type: "seg", stack: true, label: "4 Facial palsy", options: [ { v: 0, l: "0 Normal" }, { v: 1, l: "1 Minor (flattened nasolabial fold, asymmetric smile)" }, { v: 2, l: "2 Partial (lower face)" }, { v: 3, l: "3 Complete (upper and lower face)" } ] },
+      { id: "i5a", type: "seg", stack: true, label: "5a Motor, left arm (10 s)", options: motor },
+      { id: "i5b", type: "seg", stack: true, label: "5b Motor, right arm (10 s)", options: motor },
+      { id: "i6a", type: "seg", stack: true, label: "6a Motor, left leg (5 s)", options: motor },
+      { id: "i6b", type: "seg", stack: true, label: "6b Motor, right leg (5 s)", options: motor },
+      { id: "i7", type: "seg", stack: true, label: "7 Limb ataxia", options: [ { v: 0, l: "0 Absent (or paralysed, or cannot understand)" }, { v: 1, l: "1 Present in one limb" }, { v: 2, l: "2 Present in two limbs" } ] },
+      { id: "i8", type: "seg", stack: true, label: "8 Sensory", options: [ { v: 0, l: "0 Normal" }, { v: 1, l: "1 Mild to moderate loss" }, { v: 2, l: "2 Severe or total loss" } ] },
+      { id: "i9", type: "seg", stack: true, label: "9 Best language", options: [ { v: 0, l: "0 No aphasia" }, { v: 1, l: "1 Mild to moderate aphasia" }, { v: 2, l: "2 Severe aphasia" }, { v: 3, l: "3 Mute or global aphasia" } ] },
+      { id: "i10", type: "seg", stack: true, label: "10 Dysarthria", options: [ { v: 0, l: "0 Normal" }, { v: 1, l: "1 Mild to moderate" }, { v: 2, l: "2 Severe" }, { v: "UN", l: "UN Intubated or other physical barrier" } ] },
+      { id: "i11", type: "seg", stack: true, label: "11 Extinction and inattention (neglect)", options: [ { v: 0, l: "0 None" }, { v: 1, l: "1 In one sensory modality" }, { v: 2, l: "2 Profound, or in more than one modality" } ] }
+    ],
+    compute(v) {
+      const ids = ["i1a", "i1b", "i1c", "i2", "i3", "i4", "i5a", "i5b", "i6a", "i6b", "i7", "i8", "i9", "i10", "i11"];
+      const done = ids.filter((k) => v[k] != null);
+      if (!done.length) return null;
+      const un = ids.filter((k) => v[k] === "UN").length;
+      const t = done.reduce((s, k) => s + (v[k] === "UN" ? 0 : v[k]), 0);
+      if (done.length < ids.length) return { big: `${t} so far`, label: `${done.length} of 15 items scored` };
+      const band = t === 0 ? "No stroke symptoms" : t <= 4 ? "Minor stroke" : t <= 15 ? "Moderate stroke" : t <= 20 ? "Moderate to severe stroke" : "Severe stroke";
+      return { big: `${t} / 42`, label: band, alert: t >= 6,
+        html: (un ? `<p>${un} item(s) scored UN (untestable): document the reason; they add 0 to the total.</p>` : "") +
+          `<p class="muted">Score what the patient does, not what you think they can do. Repeat the NIHSS after thrombolysis or thrombectomy and with any change.</p>` };
+    } },
+
+  /* ================= SEDATION, PAIN, DELIRIUM ================= */
+  /* ---------------- RASS ---------------- */
+  { id: "rass", title: "Richmond Agitation–Sedation Scale (RASS)", short: "Sedation and agitation, +4 to −5", module: "rounds", pmid: "12421743",
+    fields: [ { id: "r", type: "seg", stack: true, label: "Observe, then speak, then touch", options: [
+      { v: 4, l: "+4 Combative: violent, immediate danger to staff" }, { v: 3, l: "+3 Very agitated: pulls or removes tubes or catheters; aggressive" },
+      { v: 2, l: "+2 Agitated: frequent non-purposeful movement, fights the ventilator" }, { v: 1, l: "+1 Restless: anxious, movements not aggressive" },
+      { v: 0, l: "0 Alert and calm" }, { v: -1, l: "−1 Drowsy: sustained awakening (eye contact) to voice, >10 s" },
+      { v: -2, l: "−2 Light sedation: briefly awakens with eye contact to voice, <10 s" }, { v: -3, l: "−3 Moderate sedation: movement or eye opening to voice, no eye contact" },
+      { v: -4, l: "−4 Deep sedation: no response to voice; movement or eye opening to physical stimulation" }, { v: -5, l: "−5 Unarousable: no response to voice or physical stimulation" } ] } ],
+    compute(v) {
+      if (v.r == null) return null;
+      const name = { 4: "Combative", 3: "Very agitated", 2: "Agitated", 1: "Restless", 0: "Alert and calm", "-1": "Drowsy", "-2": "Light sedation", "-3": "Moderate sedation", "-4": "Deep sedation", "-5": "Unarousable" }[v.r];
+      let html = v.r >= 2 ? `<p>Look for a cause: pain, hypoxia, a full bladder, withdrawal, delirium or a new neurological event.</p>` : "";
+      if (v.r <= -4) html += `<p>RASS −4 or −5: CAM-ICU cannot be assessed. In a neuro patient, ask whether this depth of sedation is intended (for example for refractory ICP) and plan the next neurological exam window.</p>`;
+      else html += `<p>RASS −3 or above: assess delirium with the <a href="#/tool/camicu">CAM-ICU</a>.</p>`;
+      return { big: (v.r > 0 ? "+" : "") + v.r, label: name, alert: v.r >= 3 || v.r <= -4, html };
+    } },
+
+  /* ---------------- CPOT ---------------- */
+  { id: "cpot", title: "Critical-Care Pain Observation Tool (CPOT)", short: "Pain in patients who cannot self-report, 0–8", module: "rounds", pmid: "16823021",
+    fields: [
+      { id: "face", type: "seg", stack: true, label: "Facial expression", options: [ { v: 0, l: "0 Relaxed, neutral" }, { v: 1, l: "1 Tense: frowning, brow lowering, orbit tightening" }, { v: 2, l: "2 Grimacing: all of the above plus eyelids tightly closed" } ] },
+      { id: "body", type: "seg", stack: true, label: "Body movements", options: [ { v: 0, l: "0 Absence of movements, or normal position" }, { v: 1, l: "1 Protection: slow cautious movements, touching the pain site" }, { v: 2, l: "2 Restlessness: pulling tubes, trying to sit up, not following commands" } ] },
+      { id: "tone", type: "seg", stack: true, label: "Muscle tension (passive flexion and extension of the arms)", options: [ { v: 0, l: "0 Relaxed: no resistance" }, { v: 1, l: "1 Tense, rigid: resistance to passive movement" }, { v: 2, l: "2 Very tense or rigid: strong resistance, cannot complete movement" } ] },
+      { id: "vent", type: "seg", stack: true, label: "Ventilator compliance (intubated) OR vocalisation (extubated)", options: [ { v: 0, l: "0 Tolerating ventilator or movement / talking in a normal tone or no sound" }, { v: 1, l: "1 Coughing but tolerating / sighing, moaning" }, { v: 2, l: "2 Fighting the ventilator / crying out, sobbing" } ] }
+    ],
+    compute(v) {
+      if ([v.face, v.body, v.tone, v.vent].some((x) => x == null)) return null;
+      const t = v.face + v.body + v.tone + v.vent;
+      return { big: `${t} / 8`, label: t > 2 ? "Score >2: pain likely" : "Score 0–2: significant pain unlikely", alert: t > 2,
+        html: t > 2 ? `<p>Treat pain first (analgesia before sedation), then reassess within 30–60 min.</p>` : "" };
+    } },
+
+  /* ---------------- CAM-ICU ---------------- */
+  { id: "camicu", title: "CAM-ICU (delirium)", short: "Confusion Assessment Method for the ICU", module: "rounds", pmid: "11730446",
+    fields: [
+      { id: "rass", type: "seg", label: "Current RASS", options: [ { v: 1, l: "−3 or above (assessable)" }, { v: 0, l: "−4 or −5 (stop: reassess later)" } ] },
+      { id: "f1", type: "seg", label: "Feature 1: acute change or fluctuating course of mental status", options: [ { v: 1, l: "Yes" }, { v: 0, l: "No" } ] },
+      { id: "f2", type: "seg", label: "Feature 2: inattention. Errors on the letters test (squeeze on every \"A\" in SAVEAHAART)", options: [ { v: 0, l: "0–2 errors" }, { v: 1, l: "3 or more errors" } ] },
+      { id: "f3", type: "seg", label: "Feature 3: altered level of consciousness (current RASS is not 0)", options: [ { v: 1, l: "Yes" }, { v: 0, l: "No" } ] },
+      { id: "f4", type: "seg", label: "Feature 4: disorganised thinking. Errors on 4 yes/no questions plus the 2-step command", options: [ { v: 0, l: "0–1 errors" }, { v: 1, l: "2 or more errors" } ] }
+    ],
+    compute(v) {
+      if (v.rass === 0) return { big: "Unable to assess", label: "Coma or deep sedation (RASS −4/−5)", html: `<p>Reassess when RASS is −3 or above.</p>` };
+      if (v.rass == null || v.f1 == null) return null;
+      if (v.f1 === 0) return { big: "Negative", label: "No acute change or fluctuation: CAM-ICU negative" };
+      if (v.f2 == null) return null;
+      if (v.f2 === 0) return { big: "Negative", label: "No inattention: CAM-ICU negative" };
+      if (v.f3 == null) return null;
+      if (v.f3 === 1) return { big: "Positive", label: "Delirium present (features 1 + 2 + 3)", alert: true, html: delir };
+      if (v.f4 == null) return null;
+      return v.f4 ? { big: "Positive", label: "Delirium present (features 1 + 2 + 4)", alert: true, html: delir } : { big: "Negative", label: "CAM-ICU negative" };
+    } },
+
+  /* ================= TRAUMA IMAGING ================= */
+  /* ---------------- Marshall CT ---------------- */
+  { id: "marshall", title: "Marshall CT classification", short: "Diffuse injury I–IV and mass lesions in TBI", module: "tbi", pmid: null,
+    source: "Marshall LF, Marshall SB, Klauber MR, et al. A new classification of head injury based on computerized tomography. <i>J Neurosurg</i>. 1991;75(suppl):S14-S20.",
+    fields: [
+      { id: "evac", type: "seg", label: "Any lesion surgically evacuated", options: yn },
+      { id: "mass", type: "seg", label: "High- or mixed-density lesion >25 mL, not evacuated", options: yn },
+      { id: "shift", type: "seg", label: "Midline shift >5 mm", options: yn },
+      { id: "cist", type: "seg", label: "Basal cisterns", options: [ { v: 0, l: "Present" }, { v: 1, l: "Compressed or absent" } ] },
+      { id: "path", type: "seg", label: "Any visible intracranial pathology", options: yn }
+    ],
+    compute(v) {
+      if (v.evac === 1) return { big: "V", label: "Evacuated mass lesion", alert: true };
+      if (v.evac == null || v.mass == null) return null;
+      if (v.mass === 1) return { big: "VI", label: "Non-evacuated mass lesion (>25 mL)", alert: true };
+      if (v.shift == null) return null;
+      if (v.shift === 1) return { big: "IV", label: "Diffuse injury IV (shift >5 mm, no lesion >25 mL)", alert: true };
+      if (v.cist == null) return null;
+      if (v.cist === 1) return { big: "III", label: "Diffuse injury III (swelling: cisterns compressed or absent)", alert: true };
+      if (v.path == null) return null;
+      return v.path ? { big: "II", label: "Diffuse injury II (cisterns present, shift 0–5 mm, no lesion >25 mL)" } : { big: "I", label: "Diffuse injury I (no visible pathology)" };
+    } },
+
+  /* ---------------- Rotterdam CT ---------------- */
+  { id: "rotterdam", title: "Rotterdam CT score", short: "CT-based 6-month mortality estimate in TBI, 1–6", module: "tbi", pmid: "16331165",
+    fields: [
+      { id: "cist", type: "seg", label: "Basal cisterns", options: [ { v: 0, l: "Normal" }, { v: 1, l: "Compressed" }, { v: 2, l: "Absent" } ] },
+      { id: "shift", type: "seg", label: "Midline shift", options: [ { v: 0, l: "≤5 mm" }, { v: 1, l: ">5 mm" } ] },
+      { id: "edh", type: "seg", label: "Epidural mass lesion", options: [ { v: 0, l: "Present" }, { v: 1, l: "Absent" } ] },
+      { id: "ivh", type: "seg", label: "Intraventricular blood or traumatic SAH", options: [ { v: 0, l: "Absent" }, { v: 1, l: "Present" } ] }
+    ],
+    compute(v) {
+      if ([v.cist, v.shift, v.edh, v.ivh].some((x) => x == null)) return null;
+      const s = v.cist + v.shift + v.edh + v.ivh + 1;
+      const mort = ["", "0%", "7%", "16%", "26%", "53%", "61%"][s];
+      return { big: `${s} / 6`, label: `6-month mortality in the derivation cohort: ${mort}`, alert: s >= 4,
+        html: `<p>For an individual estimate that adds age, motor score, pupils and laboratory values, use the <a href="http://www.tbi-impact.org/?p=impact/calc" target="_blank" rel="noopener">IMPACT calculator</a> (Steyerberg et al., PMID: 18684008). Population estimates do not set limits of care for one patient.</p>` };
+    } },
+
+  /* ================= SEIZURES ================= */
+  /* ---------------- STESS ---------------- */
+  { id: "stess", title: "Status Epilepticus Severity Score (STESS)", short: "Early outcome stratification in status epilepticus, 0–6", module: "se", pmid: "18769858",
+    fields: [
+      { id: "loc", type: "seg", label: "Consciousness", options: [ { v: 0, l: "Alert, somnolent or confused" }, { v: 1, l: "Stuporous or comatose" } ] },
+      { id: "sz", type: "seg", stack: true, label: "Worst seizure type", options: [ { v: 0, l: "Simple or complex partial, absence, myoclonic" }, { v: 1, l: "Generalised convulsive" }, { v: 2, l: "Non-convulsive SE in coma" } ] },
+      { id: "age", type: "seg", label: "Age", options: [ { v: 0, l: "<65 years" }, { v: 2, l: "≥65 years" } ] },
+      { id: "hx", type: "seg", label: "History of previous seizures", options: [ { v: 0, l: "Yes" }, { v: 1, l: "No or unknown" } ] }
+    ],
+    compute(v) {
+      if ([v.loc, v.sz, v.age, v.hx].some((x) => x == null)) return null;
+      const t = v.loc + v.sz + v.age + v.hx;
+      return { big: `${t} / 6`, label: t <= 2 ? "0–2: favourable (survival likely)" : "≥3: higher risk of death", alert: t >= 3,
+        html: `<p class="muted">STESS has a high negative predictive value for death; a high score alone does not justify limiting treatment.</p>` };
+    } },
+
+  /* ================= HAEMORRHAGE ================= */
+  /* ---------------- FUNC ---------------- */
+  { id: "func", title: "FUNC score (ICH)", short: "Chance of functional independence 90 days after ICH, 0–11", module: "ich", pmid: "18556582",
+    fields: [
+      { id: "vol", type: "seg", label: "ICH volume", options: [ { v: 4, l: "<30 mL" }, { v: 2, l: "30–60 mL" }, { v: 0, l: ">60 mL" } ], hint: `Use <a href="#/tool/abc2">ABC/2</a>` },
+      { id: "age", type: "seg", label: "Age", options: [ { v: 2, l: "<70" }, { v: 1, l: "70–79" }, { v: 0, l: "≥80" } ] },
+      { id: "loc", type: "seg", label: "Location", options: [ { v: 2, l: "Lobar" }, { v: 1, l: "Deep" }, { v: 0, l: "Infratentorial" } ] },
+      { id: "gcs", type: "seg", label: "GCS", options: [ { v: 2, l: "≥9" }, { v: 0, l: "≤8" } ] },
+      { id: "cog", type: "seg", label: "Cognitive impairment before the ICH", options: [ { v: 1, l: "No" }, { v: 0, l: "Yes" } ] }
+    ],
+    compute(v) {
+      if ([v.vol, v.age, v.loc, v.gcs, v.cog].some((x) => x == null)) return null;
+      const t = v.vol + v.age + v.loc + v.gcs + v.cog;
+      const p = t <= 4 ? "0%" : t <= 7 ? "13%" : t === 8 ? "42%" : t <= 10 ? "66%" : "82%";
+      return { big: `${t} / 11`, label: `Functional independence at 90 days in the derivation cohort: ${p}`, alert: t <= 4,
+        html: `<div class="callout warn"><span class="tag">Use with care</span><p>A population estimate. Do not use it alone to limit treatment in the first days after ICH.</p></div>` };
+    } },
+
+  /* ---------------- VASOGRADE ---------------- */
+  { id: "vasograde", title: "VASOGRADE (SAH)", short: "Risk of delayed cerebral ischaemia from WFNS and modified Fisher", module: "sah", pmid: "25977276",
+    fields: [
+      { id: "w", type: "seg", label: "WFNS grade", options: [ { v: 1, l: "I" }, { v: 2, l: "II" }, { v: 3, l: "III" }, { v: 4, l: "IV" }, { v: 5, l: "V" } ], hint: `Use <a href="#/tool/sahgrade">SAH grading</a>` },
+      { id: "f", type: "seg", label: "Modified Fisher grade", options: [ { v: 0, l: "0" }, { v: 1, l: "1" }, { v: 2, l: "2" }, { v: 3, l: "3" }, { v: 4, l: "4" } ] }
+    ],
+    compute(v) {
+      if (v.w == null) return null;
+      if (v.w >= 4) return { big: "Red", label: "WFNS IV–V: highest risk of DCI", alert: true, html: dciHtml };
+      if (v.f == null) return null;
+      if (v.f >= 3) return { big: "Yellow", label: "WFNS I–III with modified Fisher 3–4: intermediate risk of DCI", alert: true, html: dciHtml };
+      if (v.w <= 2 && v.f >= 1) return { big: "Green", label: "WFNS I–II with modified Fisher 1–2: lowest risk of DCI", html: dciHtml };
+      return { big: "Not classified", label: "This combination is outside the published VASOGRADE categories", html: dciHtml };
+    } },
+
+  /* ================= OTHER ICU COMPLICATIONS ================= */
+  /* ---------------- PSH-AM ---------------- */
+  { id: "psh", title: "PSH Assessment Measure (PSH-AM)", short: "Paroxysmal sympathetic hyperactivity after brain injury", module: "tbi", pmid: "24731076",
+    fields: [
+      { id: "hr", type: "num", label: "Heart rate during episodes", unit: "beats/min" },
+      { id: "rr", type: "num", label: "Respiratory rate during episodes", unit: "breaths/min" },
+      { id: "sbp", type: "num", label: "Systolic BP during episodes", unit: "mmHg" },
+      { id: "temp", type: "num", label: "Temperature during episodes", unit: "°C", step: 0.1 },
+      { id: "sweat", type: "seg", label: "Sweating", options: sev4 },
+      { id: "post", type: "seg", label: "Posturing during episodes", options: sev4 },
+      { id: "d1", type: "seg", label: "Antecedent acquired brain injury", options: yn },
+      { id: "d2", type: "seg", label: "Clinical features occur simultaneously", options: yn },
+      { id: "d3", type: "seg", label: "Episodes are paroxysmal", options: yn },
+      { id: "d4", type: "seg", label: "Sympathetic over-reactivity to normally non-painful stimuli", options: yn },
+      { id: "d5", type: "seg", label: "Features persist ≥3 consecutive days", options: yn },
+      { id: "d6", type: "seg", label: "Features persist ≥2 weeks after injury", options: yn },
+      { id: "d7", type: "seg", label: "Two or more episodes daily", options: yn },
+      { id: "d8", type: "seg", label: "Absence of parasympathetic features during episodes", options: yn },
+      { id: "d9", type: "seg", label: "Absence of other presumed cause of features", options: yn },
+      { id: "d10", type: "seg", label: "Antecedent medication to decrease sympathetic features", options: yn },
+      { id: "d11", type: "seg", label: "Features persist despite treatment of alternative diagnoses", options: yn }
+    ],
+    compute(v) {
+      const band = (x, cuts) => (x == null || !(x > 0) ? null : x >= cuts[2] ? 3 : x >= cuts[1] ? 2 : x >= cuts[0] ? 1 : 0);
+      const cf = [band(v.hr, [100, 120, 140]), band(v.rr, [18, 24, 30]), band(v.sbp, [140, 160, 180]), band(v.temp, [37, 38, 39]), v.sweat, v.post];
+      const dl = ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11"].map((k) => v[k]);
+      if (cf.every((x) => x == null) && dl.every((x) => x == null)) return null;
+      if (cf.some((x) => x == null) || dl.some((x) => x == null)) return { big: "…", label: "Complete all six clinical features and the 11 diagnosis items" };
+      const cfs = cf.reduce((a, b) => a + b, 0), dlt = dl.reduce((a, b) => a + b, 0), tot = cfs + dlt;
+      const sev = cfs === 0 ? "nil" : cfs <= 6 ? "mild" : cfs <= 12 ? "moderate" : "severe";
+      const lik = tot < 8 ? "PSH unlikely" : tot <= 16 ? "PSH possible" : "PSH probable";
+      return { big: `${tot}`, label: `${lik} (PSH-AM = CFS ${cfs} + DLT ${dlt})`, alert: tot >= 17,
+        html: `<p>Clinical feature severity: <strong>${sev}</strong> (CFS ${cfs}/18). Diagnosis likelihood tool ${dlt}/11.</p><p class="muted">PSH-AM: &lt;8 unlikely, 8–16 possible, ≥17 probable. Exclude infection, withdrawal, pain, seizures and raised ICP first.</p>` };
+    } },
+
+  /* ---------------- 4Ts ---------------- */
+  { id: "fourts", title: "4Ts score (heparin-induced thrombocytopenia)", short: "Pretest probability of HIT, 0–8", module: "ich", pmid: "16634744",
+    fields: [
+      { id: "t1", type: "seg", stack: true, label: "Thrombocytopenia", options: [ { v: 2, l: "2 Fall >50% and nadir ≥20 ×10⁹/L" }, { v: 1, l: "1 Fall 30–50%, or nadir 10–19 ×10⁹/L" }, { v: 0, l: "0 Fall <30%, or nadir <10 ×10⁹/L" } ] },
+      { id: "t2", type: "seg", stack: true, label: "Timing of the platelet fall", options: [ { v: 2, l: "2 Clear onset on days 5–10, or ≤1 day with heparin exposure in the past 30 days" }, { v: 1, l: "1 Consistent with days 5–10 but unclear; onset after day 10; or ≤1 day with heparin exposure 30–100 days ago" }, { v: 0, l: "0 Fall within 4 days without recent heparin exposure" } ] },
+      { id: "t3", type: "seg", stack: true, label: "Thrombosis or other sequelae", options: [ { v: 2, l: "2 New confirmed thrombosis, skin necrosis at injection sites, or acute systemic reaction after IV heparin bolus" }, { v: 1, l: "1 Progressive or recurrent thrombosis, non-necrotising skin lesions, or suspected thrombosis not yet proven" }, { v: 0, l: "0 None" } ] },
+      { id: "t4", type: "seg", stack: true, label: "Other causes of thrombocytopenia", options: [ { v: 2, l: "2 None apparent" }, { v: 1, l: "1 Possible" }, { v: 0, l: "0 Definite" } ] }
+    ],
+    compute(v) {
+      if ([v.t1, v.t2, v.t3, v.t4].some((x) => x == null)) return null;
+      const t = v.t1 + v.t2 + v.t3 + v.t4;
+      const p = t <= 3 ? "Low probability" : t <= 5 ? "Intermediate probability" : "High probability";
+      return { big: `${t} / 8`, label: p, alert: t >= 4,
+        html: t <= 3 ? `<p>HIT is unlikely; usually no testing needed. Look for other causes.</p>`
+          : `<p>Stop all heparin (including flushes and LMWH), send an HIT antibody test, and discuss a non-heparin anticoagulant with haematology. After recent intracranial haemorrhage or surgery, weigh thrombosis against bleeding risk with neurosurgery.</p>` };
+    } },
+
+  /* ================= FUNCTIONAL OUTCOME ================= */
+  /* ---------------- mRS ---------------- */
+  { id: "mrs", title: "Modified Rankin Scale (mRS)", short: "Global disability after stroke and other brain injury, 0–6", module: "stroke", pmid: "3363593",
+    fields: [ { id: "r", type: "seg", stack: true, label: "Choose the description that fits best", options: [
+      { v: 0, l: "0 No symptoms" }, { v: 1, l: "1 No significant disability: symptoms, but able to carry out all usual activities" },
+      { v: 2, l: "2 Slight disability: unable to do all previous activities, but looks after own affairs without help" },
+      { v: 3, l: "3 Moderate disability: needs some help, but walks without assistance" },
+      { v: 4, l: "4 Moderately severe disability: unable to walk or attend to bodily needs without assistance" },
+      { v: 5, l: "5 Severe disability: bedridden, incontinent, needs constant nursing care" }, { v: 6, l: "6 Dead" } ] } ],
+    compute(v) {
+      if (v.r == null) return null;
+      return { big: `mRS ${v.r}`, label: v.r <= 2 ? "Functional independence (mRS 0–2)" : v.r <= 5 ? "Dependent (mRS 3–5)" : "Dead", alert: v.r >= 4,
+        html: `<p class="muted">Record the pre-stroke (premorbid) mRS on admission as well as the current one.</p>` };
+    } },
+
+  /* ---------------- GOS ---------------- */
+  { id: "gos", title: "Glasgow Outcome Scale (GOS)", short: "Five-category outcome after brain injury", module: "tbi", pmid: "46957",
+    fields: [ { id: "g", type: "seg", stack: true, label: "Choose the category that fits best", options: [
+      { v: 5, l: "5 Good recovery: resumes normal life; minor deficits possible" }, { v: 4, l: "4 Moderate disability: disabled but independent" },
+      { v: 3, l: "3 Severe disability: conscious but dependent for daily support" }, { v: 2, l: "2 Vegetative state (unresponsive wakefulness)" }, { v: 1, l: "1 Death" } ] } ],
+    compute(v) {
+      if (v.g == null) return null;
+      return { big: `GOS ${v.g}`, label: v.g >= 4 ? "Favourable outcome (GOS 4–5)" : "Unfavourable outcome (GOS 1–3)", alert: v.g <= 3,
+        html: `<p class="muted">The extended GOS (<a href="#/tool/gose">GOS-E</a>) divides categories 3–5 into upper and lower bands and is preferred in research.</p>` };
+    } },
+
+  /* ---------------- GOS-E ---------------- */
+  { id: "gose", title: "Extended Glasgow Outcome Scale (GOS-E)", short: "Eight-category outcome after brain injury", module: "tbi", pmid: "9726257",
+    fields: [ { id: "g", type: "seg", stack: true, label: "Choose the category that fits best (use the structured interview)", options: [
+      { v: 8, l: "8 Upper good recovery: no current problems related to the injury" }, { v: 7, l: "7 Lower good recovery: minor problems that affect daily life" },
+      { v: 6, l: "6 Upper moderate disability: reduced work capacity or social participation" }, { v: 5, l: "5 Lower moderate disability: unable to work, or only in a sheltered setting" },
+      { v: 4, l: "4 Upper severe disability: independent at home for about 8 h but needs help outside" }, { v: 3, l: "3 Lower severe disability: needs help with daily activities at home" },
+      { v: 2, l: "2 Vegetative state (unresponsive wakefulness)" }, { v: 1, l: "1 Dead" } ] } ],
+    compute(v) {
+      if (v.g == null) return null;
+      return { big: `GOS-E ${v.g}`, label: v.g >= 5 ? "Favourable outcome (GOS-E 5–8)" : "Unfavourable outcome (GOS-E 1–4)", alert: v.g <= 4,
+        html: `<p class="muted">Assess with the structured interview (Wilson et al., 1998), usually at 3, 6 and 12 months.</p>` };
     } }
 
   ];
+
+  /* Groups for the Calculators and scales hub */
+  const GROUP = {
+    gcs: "Coma and consciousness", four: "Coma and consciousness",
+    nihss: "Stroke",
+    ichscore: "Haemorrhage (ICH and SAH)", func: "Haemorrhage (ICH and SAH)", abc2: "Haemorrhage (ICH and SAH)", sahgrade: "Haemorrhage (ICH and SAH)", vasograde: "Haemorrhage (ICH and SAH)",
+    marshall: "TBI imaging", rotterdam: "TBI imaging",
+    rass: "Sedation, pain and delirium", cpot: "Sedation, pain and delirium", camicu: "Sedation, pain and delirium",
+    cpp: "ICP, fluids and sodium", osm: "ICP, fluids and sodium", sodium: "ICP, fluids and sodium",
+    sedose: "Seizures", stess: "Seizures",
+    psh: "Other ICU complications", fourts: "Other ICU complications",
+    mrs: "Functional outcome", gos: "Functional outcome", gose: "Functional outcome"
+  };
+  NCC.CALC_GROUPS = ["Coma and consciousness", "Stroke", "Haemorrhage (ICH and SAH)", "TBI imaging", "Sedation, pain and delirium", "ICP, fluids and sodium", "Seizures", "Other ICU complications", "Functional outcome"];
+  NCC.calculators.forEach((c) => { c.group = GROUP[c.id] || "Other"; });
 })();

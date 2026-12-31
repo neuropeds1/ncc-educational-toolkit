@@ -110,7 +110,7 @@
       <div class="grid">
         <a class="tile" href="#/learn">${icon("book")}<span><b>Learn</b><small>${M.length} modules</small></span></a>
         <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
-        <a class="tile" href="#/tools">${icon("calc")}<span><b>Tools</b><small>${C.length} calculators</small></span></a>
+        <a class="tile" href="#/tools">${icon("calc")}<span><b>Scales</b><small>${C.length} calculators and scales</small></span></a>
         <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${A.length} algorithms</small></span></a>
       </div>
 
@@ -121,7 +121,7 @@
       <h2 class="hub-h">Bedside tools</h2>
       <p class="hub-sub">Calculators that work offline</p>
       <div class="grid tools-grid">${featured.map((c) => `<a class="tile small" href="#/tool/${c.id}">${icon("calc")}<span><b>${esc(c.title)}</b></span></a>`).join("")}</div>
-      <p><a href="#/tools">All ${C.length} tools ›</a></p>
+      <p><a href="#/tools">All ${C.length} calculators and scales ›</a></p>
 
       <h2 class="hub-h">Pathways</h2>
       <p class="hub-sub">Step through a decision, one question at a time</p>
@@ -152,7 +152,7 @@
     let html = link("#/", "home", "Home");
     groups().forEach((g) => { html += sec(g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true)); });
     html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
-    html += sec("Bedside tools", C.map((c) => link(`#/tool/${c.id}`, "calc", c.title)).join(""), isOpen("Bedside tools", false));
+    html += sec("Calculators and scales", link("#/tools", "calc", `All ${C.length}`) + calcGroups().filter((g) => C.some((c) => c.group === g)).map((g) => link(`#/tools?g=${encodeURIComponent(g)}`, "calc", g)).join(""), isOpen("Calculators and scales", false));
     html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
     html += sec("More", link("#/saved", "star", "Saved") + link("#/refs", "refs", "References") + link("#/about", "info", "About"), isOpen("More", true));
     $("#sideMenu").innerHTML = html;
@@ -291,9 +291,22 @@
   }
 
   /* ---------- tools ---------- */
-  function tools() {
-    return head("Tools", "Bedside calculators. Confirm doses against your local formulary.") +
-      `<ul class="list">${C.map((c) => row(`#/tool/${c.id}`, "calc", c.title, c.short)).join("")}</ul>`;
+  const calcGroups = () => [...(NCC.CALC_GROUPS || []), ...new Set(C.map((c) => c.group || "Other"))].filter((g, i, a) => a.indexOf(g) === i);
+  function toolsList(q, g) {
+    const needle = (q || "").trim().toLowerCase();
+    const body = calcGroups().map((grp) => {
+      const items = C.filter((c) => (c.group || "Other") === grp && (!needle || (c.title + " " + c.short + " " + grp).toLowerCase().includes(needle)));
+      if (!items.length) return "";
+      const open = needle || !g || g === grp;
+      return `<details class="refcat" ${open ? "open" : ""} style="--cat:${NCC.categoryColor(grp)}"><summary><span>${esc(grp)}</span><b>${items.length}</b></summary>
+        <ul class="list">${items.map((c) => row(`#/tool/${c.id}`, "calc", c.title, c.short)).join("")}</ul></details>`;
+    }).join("");
+    return `<div id="toolsList" style="margin-top:1rem">${body || `<p class="muted">No calculators or scales match.</p>`}</div>`;
+  }
+  function tools(q, g) {
+    return head("Calculators and scales", `${C.length} bedside calculators and clinical scales, grouped by use. Confirm doses against your local formulary.`) + `
+      <form id="toolsForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Filter: NIHSS, sedation, sodium…" aria-label="Filter calculators and scales"></form>
+      ${toolsList(q, g)}`;
   }
   let calcState = {};
   function toolView(id) {
@@ -317,7 +330,7 @@
       <form class="card" id="calcForm" onsubmit="return false">${fieldHtml}</form>
       <div id="calcOut" aria-live="polite"></div>
       <div class="btn-row"><button class="btn small secondary" id="calcReset">Clear</button>${mod ? `<a class="btn small secondary" href="#/module/${mod.id}">Module: ${esc(mod.title)}</a>` : ""}</div>
-      ${c.pmid ? `<p class="refs">Source: ${cite(c.pmid)}</p>` : ""}`;
+      ${c.pmid ? `<p class="refs">Source: ${cite(c.pmid)}</p>` : c.source ? `<p class="refs">Source: ${c.source}</p>` : ""}`;
   }
   function recalc(c) {
     let out;
@@ -478,7 +491,7 @@
       case "quiz": tab = "quiz";
         if (!b) { session = null; html = quizMenu(); } else html = quizRun(b);
         break;
-      case "tools": html = tools(); tab = "tools"; break;
+      case "tools": html = tools(params.get("q"), params.get("g")); tab = "tools"; break;
       case "tool": html = toolView(b); tab = "tools"; after = () => { const cc = byId(C, b); if (cc) recalc(cc); window.scrollTo(0, 0); }; break;
       case "algo": html = b ? algoView(b, c) : algoList(); tab = "algo"; break;
       case "saved": html = saved(); tab = "saved"; break;
@@ -535,7 +548,7 @@
     recalc(c);
   });
   view.addEventListener("submit", (e) => {
-    if (e.target.id === "refsForm") { e.preventDefault(); return; }
+    if (e.target.id === "refsForm" || e.target.id === "toolsForm") { e.preventDefault(); return; }
     if (e.target.id === "homeSearch" || e.target.id === "searchForm") {
       e.preventDefault();
       location.hash = "#/search?q=" + encodeURIComponent(new FormData(e.target).get("q"));
@@ -543,6 +556,16 @@
   });
   let searchTimer;
   view.addEventListener("keyup", (e) => {
+    if (e.target.closest("#toolsForm")) {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const q = e.target.value;
+        history.replaceState(null, "", "#/tools" + (q ? "?q=" + encodeURIComponent(q) : ""));
+        const tmp = document.createElement("div"); tmp.innerHTML = toolsList(q);
+        $("#toolsList").replaceWith($("#toolsList", tmp));
+      }, 150);
+      return;
+    }
     if (e.target.closest("#refsForm")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {

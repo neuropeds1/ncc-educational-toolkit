@@ -18,7 +18,7 @@
   function fixAuthor(n) { return String(n).replace(/\s(2nd|3rd|4th|5th)$/, (m, s) => " " + SUFFIX[s]); }
   function fullPages(p) {
     // AMA gives full page ranges: 1581-9 -> 1581-1589; e282-e361 unchanged
-    return String(p || "").replace(/^(\D*)(\d+)-(\d+)$/, (m, pre, a, b) => (b.length < a.length ? `${pre}${a}-${a.slice(0, a.length - b.length)}${b}` : m));
+    return String(p || "").replace(/;\s*discussion.*$/i, "").trim().replace(/^(\D*)(\d+)-(\d+)$/, (m, pre, a, b) => (b.length < a.length ? `${pre}${a}-${a.slice(0, a.length - b.length)}${b}` : m));
   }
   NCC.citeFromSummary = function (s) {
     if (!s || !s.title) return null;
