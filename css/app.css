@@ -356,3 +356,17 @@ svg.worldmap .pin circle.halo { fill: var(--marigold, #f4a300); opacity: .35; st
 ul.team { list-style: none; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 ul.team li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .2rem; }
 ul.team li .chip { align-self: flex-start; }
+/* Pearl of the day */
+.pearl-card { display: block; text-decoration: none; color: inherit; background: #fff4d6; border-left: 6px solid var(--marigold); border-radius: var(--radius); padding: .9rem 1.1rem; margin-top: .9rem; grid-column: 1 / -1; }
+.pearl-card b { display: block; color: var(--saffron); font-size: .85em; text-transform: uppercase; letter-spacing: .04em; }
+.pearl-card p { margin: .25rem 0 0; font-weight: 600; line-height: 1.4; color: var(--indigo); }
+.pearl-card em, .pearl-card small { display: block; font-style: normal; font-size: .85em; margin-top: .4rem; color: var(--muted, #5b5f7a); }
+.pearl-card.big p { font-size: 1.1em; }
+ol.pearl-list { padding-left: 1.4rem; }
+ol.pearl-list li { margin: 0 0 .9rem; }
+ol.pearl-list li p { margin: 0 0 .15rem; }
+ol.pearl-list li.today { background: #fff4d6; border-radius: 8px; padding: .4rem .6rem; }
+@media (prefers-color-scheme: dark) {
+  .pearl-card, ol.pearl-list li.today { background: var(--card); }
+  .pearl-card p { color: inherit; }
+}

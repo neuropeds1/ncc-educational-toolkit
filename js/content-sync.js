@@ -115,6 +115,11 @@
       city: str(p.city), country: str(p.country), lat: num(p.lat), lng: num(p.lng)
     }));
   }
+  function shapePearls(list) {
+    return list.filter((p) => !p.hidden && p.text).sort(byOrder).map((p) => ({
+      id: p.id, text: str(p.text), topic: str(p.topic), tool: str(p.tool), pmid: p.pmid ? str(p.pmid).replace(/\D/g, "") || null : null, status: str(p.status) || "draft"
+    }));
+  }
   // References, About and the team are optional: if they are missing or not readable yet, keep the bundled copies.
   const optional = (coll) => listDocs(coll).catch(() => null);
 
@@ -124,6 +129,7 @@
     if (c.references && c.references.length) NCC.references = c.references;
     if (c.about && c.about.length) NCC.about = c.about;
     if (c.team) NCC.team = c.team;
+    if (c.pearls && c.pearls.length) NCC.pearls = c.pearls;
     NCC.contentVersion = c.version || 0;
     return true;
   }
@@ -140,11 +146,12 @@
       const meta = await getDoc("meta/content");
       const v = meta && Number(meta.version);
       if (!v || v <= NCC.contentVersion) return;
-      const [mods, qs, paths, refs, ab, team] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways"), optional("references"), optional("about"), optional("contributors")]);
+      const [mods, qs, paths, refs, ab, team, pearls] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways"), optional("references"), optional("about"), optional("contributors"), optional("pearls")]);
       const c = shape(mods, qs, paths);
       if (refs && refs.length) c.references = shapeRefs(refs);
       if (ab && ab.length) c.about = shapeAbout(ab);
       if (team) c.team = shapeTeam(team);
+      if (pearls && pearls.length) c.pearls = shapePearls(pearls);
       c.version = v;
       if (!apply(c)) return;
       NCC.contentSource = "firestore";

@@ -29,7 +29,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let me = null;
 let tab = "modules";
-const data = { modules: [], questions: [], pathways: [], references: [], about: [], contributors: [] };
+const data = { modules: [], questions: [], pathways: [], references: [], about: [], contributors: [], pearls: [] };
 
 /* ---------- sign-in ---------- */
 function signInView(msg) {
@@ -60,8 +60,9 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 async function loadAll() {
-  for (const c of ["modules", "questions", "pathways", "references", "about", "contributors"]) {
-    const s = await getDocs(collection(db, c));
+  for (const c of ["modules", "questions", "pathways", "references", "about", "contributors", "pearls"]) {
+    let s;
+    try { s = await getDocs(collection(db, c)); } catch (e) { if (c === "pearls") { data.pearls = []; data.pearlsBlocked = true; continue; } throw e; }
     data[c] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.id.localeCompare(b.id));
   }
 }
@@ -71,7 +72,7 @@ $("#tabs").addEventListener("click", (e) => {
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
   show();
 });
-function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, references: listRefs, about: listAbout, team: listTeam, publish: publishView })[tab](); window.scrollTo(0, 0); }
+function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, references: listRefs, pearls: listPearls, about: listAbout, team: listTeam, publish: publishView })[tab](); window.scrollTo(0, 0); }
 
 const chip = (o) => `${o.hidden ? `<span class="chip">Hidden</span>` : ""}<span class="chip ${o.status === "reviewed" ? "reviewed" : "draft"}">${o.status === "reviewed" ? "Reviewed" : "Draft"}</span>`;
 function twoTap(btn, label, fn) {
@@ -309,7 +310,7 @@ function listRefs() {
     <div class="btn-row"><button class="btn" id="new">New reference</button></div>
     ${missing.length ? `<div class="card"><p><strong>${missing.length} PMID(s)</strong> cited in modules, questions, pathways or tools are not in the library yet: ${missing.map(esc).join(", ")}</p>
       <div class="btn-row"><button class="btn small" id="addMissing">Look up and add them (category "Uncategorised")</button></div><div id="mmsg"></div></div>` : ""}
-    ${data.references.length ? "" : `<p class="muted">No references in Firestore yet. Use <strong>Publish → Import starter references and About page</strong>.</p>`}
+    ${data.references.length ? "" : `<p class="muted">No references in Firestore yet. Use <strong>Publish → Import starter references, pearls and About page</strong>.</p>`}
     ${cats.map((c) => `<h2><span class="catdot" style="background:${NCCX.categoryColor(c)}"></span>${esc(c)}</h2><ul class="alist">${data.references.filter((r) => (r.category || "Other") === c).map((r) =>
       `<li><span class="t">${refLine(r)}<small class="muted">${r.pmid ? "PMID " + esc(r.pmid) : "no PMID"} · order ${esc(r.order ?? "")}${r.hidden ? " · hidden" : ""}</small></span><button class="btn small secondary" data-edit="${esc(r.id)}">Edit</button></li>`).join("")}</ul>`).join("")}`;
   $("#new").onclick = () => editRef(null);
@@ -372,6 +373,49 @@ function editRef(r) {
     save("references", id, { pmid: pmid || null, category: $("#rcat").value.trim(), order: Number($("#rorder").value) || 0, hidden: $("#rhidden").checked, cite, text, url, note: $("#rnote").value.trim() }, msg);
   };
   if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "references", r.id)); await loadAll(); listRefs(); });
+}
+
+/* ================= PEARLS ================= */
+function pearlTarget(p) {
+  const t = p.tool && CALCS.find((c) => c.id === p.tool), m = p.topic && data.modules.find((x) => x.id === p.topic);
+  return t ? "Tool: " + t.title : m ? "Module: " + m.title : p.topic || p.tool || "";
+}
+function listPearls() {
+  adm.innerHTML = `<h1>Pearls</h1>
+    <p class="muted">One pearl is shown on the home page each day, in order, then the list repeats. Keep each to 1–3 plain sentences.</p>
+    ${data.pearlsBlocked ? `<p class="err">Firestore refused to read pearls. Publish the updated security rules (firebase/firestore.rules) in the Firebase console.</p>` : ""}
+    <div class="btn-row"><button class="btn" id="new">New pearl</button></div>
+    ${data.pearls.length ? "" : `<p class="muted">No pearls in Firestore yet. Use <strong>Publish → Import starter references, pearls and About page</strong>.</p>`}
+    <ul class="alist">${data.pearls.map((p) => `<li><span class="t"><b>${esc(p.text.length > 110 ? p.text.slice(0, 110) + "…" : p.text)}</b><small class="muted">${esc(p.id)} · order ${esc(p.order ?? "")} · ${esc(pearlTarget(p))}${p.pmid ? " · PMID " + esc(p.pmid) : ""}</small></span>${chip(p)}<button class="btn small secondary" data-edit="${esc(p.id)}">Edit</button></li>`).join("")}</ul>`;
+  $("#new").onclick = () => editPearl(null);
+  adm.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editPearl(data.pearls.find((p) => p.id === b.dataset.edit))));
+}
+function editPearl(p) {
+  const isNew = !p;
+  const next = () => { let n = data.pearls.length + 1, id; do { id = "p" + String(n++).padStart(2, "0"); } while (data.pearls.some((x) => x.id === id)); return id; };
+  p = p || { id: next(), text: "", topic: "", tool: "", pmid: "", order: data.pearls.length, status: "draft", hidden: false };
+  const mods = data.modules.length ? data.modules : SEED.modules;
+  adm.innerHTML = `<p><a href="#" id="back">‹ Pearls</a></p><h1>${isNew ? "New pearl" : "Edit pearl"}</h1>
+    <div class="f"><label>Pearl (plain text, 1–3 sentences)</label><textarea id="ptext" rows="4">${esc(p.text)}</textarea></div>
+    <div class="two">
+      <div class="f"><label>ID (cannot change later)</label><input type="text" id="pid" value="${esc(p.id)}" ${isNew ? "" : "readonly"}></div>
+      <div class="f"><label>Order (lower = earlier)</label><input type="number" id="porder" value="${esc(p.order ?? 0)}"></div>
+      <div class="f"><label>Links to module</label><select id="ptopic"><option value="">(none)</option>${mods.map((m) => `<option value="${esc(m.id)}" ${m.id === p.topic ? "selected" : ""}>${esc(m.title)}</option>`).join("")}</select></div>
+      <div class="f"><label>Or links to tool (wins over module)</label><select id="ptool"><option value="">(none)</option>${CALCS.map((c) => `<option value="${esc(c.id)}" ${c.id === p.tool ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
+      <div class="f"><label>PMID (optional; check it on PubMed)</label><input type="text" id="ppmid" value="${esc(p.pmid || "")}" inputmode="numeric"></div>
+      <div class="f"><label>Status and visibility</label><div class="checks"><label><input type="checkbox" id="prev" ${p.status === "reviewed" ? "checked" : ""}> Faculty reviewed</label><label><input type="checkbox" id="phidden" ${p.hidden ? "checked" : ""}> Hidden</label></div></div>
+    </div>
+    <div class="sticky-save"><div class="btn-row"><button class="btn" id="save">Save pearl</button>${isNew ? "" : `<button class="btn secondary" id="del">Delete pearl</button>`}</div><div id="msg"></div></div>`;
+  $("#back").onclick = (e) => { e.preventDefault(); listPearls(); };
+  $("#save").onclick = () => {
+    const id = $("#pid").value.trim().toLowerCase(), msg = $("#msg"), text = $("#ptext").value.trim(), pmid = $("#ppmid").value.replace(/\D/g, "");
+    if (!slug(id)) return (msg.innerHTML = `<span class="err">ID must be 2–40 lowercase letters, numbers or hyphens.</span>`);
+    if (isNew && data.pearls.some((x) => x.id === id)) return (msg.innerHTML = `<span class="err">That ID already exists.</span>`);
+    if (!text) return (msg.innerHTML = `<span class="err">Write the pearl first.</span>`);
+    save("pearls", id, { text, topic: $("#ptopic").value, tool: $("#ptool").value, pmid: pmid || null, order: Number($("#porder").value) || 0, status: $("#prev").checked ? "reviewed" : "draft", hidden: $("#phidden").checked }, msg)
+      .then(() => { const saved = data.pearls.find((x) => x.id === id); if (isNew && saved) { editPearl(saved); $("#msg").innerHTML = `<span class="okmsg">Saved. Phones get it after you Publish.</span>`; } });
+  };
+  if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "pearls", p.id)); await loadAll(); listPearls(); });
 }
 
 /* ================= ABOUT PAGE ================= */
@@ -483,10 +527,10 @@ function editPerson(p) {
       <p>Saving an item updates Firestore straight away, but phones only download content when the published version number goes up. Press this when a batch of edits is ready.</p>
       <div class="btn-row"><button class="btn" id="pub">Publish update to all phones</button></div><div id="pmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Firestore contents</h2>
-      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways · ${data.references.length} references · ${data.about.length} About sections · ${data.contributors.length} team members</p></div>
-    <div class="card"><h2 style="margin-top:0">Import starter references and About page</h2>
-      <p>Copies the ${SEED.references.length} bundled references (with AMA citations and categories) and ${SEED.about.length} About-page sections into Firestore. Modules, questions and pathways are not touched. Items with the same ID are overwritten.</p>
-      <div class="btn-row"><button class="btn secondary" id="impRefs">Import starter references and About page</button></div><div id="rmsg"></div></div>
+      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways · ${data.references.length} references · ${data.pearls.length} pearls · ${data.about.length} About sections · ${data.contributors.length} team members</p></div>
+    <div class="card"><h2 style="margin-top:0">Import starter references, pearls and About page</h2>
+      <p>Copies the ${SEED.references.length} bundled references (with AMA citations and categories), ${SEED.pearls.length} pearls and ${SEED.about.length} About-page sections into Firestore. Modules, questions and pathways are not touched. Items with the same ID are overwritten.</p>
+      <div class="btn-row"><button class="btn secondary" id="impRefs">Import starter references, pearls and About page</button></div><div id="rmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Import starter content</h2>
       <p>Copies the ${SEED.modules.length} modules, ${SEED.quiz.length} questions and ${SEED.algorithms.length} pathways bundled with the website into Firestore. Use this once, when Firestore is empty. Items with the same ID are overwritten.</p>
       <p class="muted"><strong>Starter modules:</strong> ${SEED.modules.map((m) => esc(m.title)).join(" · ")}</p>
@@ -500,8 +544,9 @@ function editPerson(p) {
       const b = writeBatch(db), stamp = { updated: today(), updatedBy: me };
       SEED.references.forEach((r) => { const { id, ...rest } = r; b.set(doc(db, "references", id), plain({ text: "", url: "", note: "", cite: null, ...rest, hidden: false, ...stamp })); });
       SEED.about.forEach((s) => { const { id, ...rest } = s; b.set(doc(db, "about", id), plain({ ...rest, hidden: false, ...stamp })); });
+      if (!data.pearlsBlocked) SEED.pearls.forEach((p) => { const { id, ...rest } = p; b.set(doc(db, "pearls", id), plain({ topic: "", tool: "", pmid: null, ...rest, hidden: false, ...stamp })); });
       await b.commit(); await loadAll();
-      $("#rmsg").innerHTML = `<span class="okmsg">Imported. Now press "Publish update to all phones".</span>`;
+      $("#rmsg").innerHTML = data.pearlsBlocked ? `<span class="err">References and About imported, but pearls were skipped: publish the updated Firestore rules first, reload, and import again.</span>` : `<span class="okmsg">Imported. Now press "Publish update to all phones".</span>`;
     } catch (e) { $("#rmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   });
   twoTap($("#imp"), data.modules.length ? "Firestore already has content. Tap again to overwrite matching IDs" : "Tap again to import", async () => {

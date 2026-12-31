@@ -12,6 +12,92 @@
 window.NCC = window.NCC || {};
 NCC.modules = [
 
+{
+  id: "overview",
+  group: "Start here",
+  title: "What is neurocritical care?",
+  short: "The patients, the core idea of secondary brain injury, and how to use this toolkit",
+  audience: ["Medical students", "Residents/fellows", "Nurses/APPs"],
+  status: "draft", reviewer: null, reviewed: null, updated: "2026-12-31",
+  related: { algo: [], tools: ["gcs", "four", "nihss", "cpp"], quiz: null },
+  sections: [
+    { h: "Key points", html: `
+      <div class="callout pearl"><span class="tag">Key points</span><ul>
+        <li>Neurocritical care is intensive care for people whose brain, spinal cord, nerves or muscles are acutely and seriously ill.</li>
+        <li>The first injury (the bleed, the blow, the clot) has already happened. Your job is to stop <strong>secondary brain injury</strong>: hypoxia, low blood pressure, raised intracranial pressure, fever, seizures, and swings in glucose, sodium and carbon dioxide.</li>
+        <li>The neurological exam is the most important monitor. Repeat it, record it in components, and act on change.</li>
+        <li>Dedicated neurocritical care teams have been associated with lower hospital mortality and shorter stays.</li>
+      </ul></div>` },
+    { h: "Who are the patients?", html: `
+      <p>A neuro ICU looks after patients with:</p>
+      <ul>
+        <li><strong>Traumatic brain injury</strong> and spinal cord injury</li>
+        <li><strong>Stroke</strong>: subarachnoid haemorrhage, intracerebral haemorrhage, and large ischaemic strokes, often after thrombolysis or thrombectomy</li>
+        <li><strong>Status epilepticus</strong></li>
+        <li>Neuromuscular respiratory failure: Guillain–Barré syndrome, myasthenic crisis</li>
+        <li>Brain and spinal infections, brain tumours, and care after neurosurgery</li>
+        <li>Brain injury after cardiac arrest, and evaluation for brain death</li>
+      </ul>
+      <p>Many of these patients cannot tell you that they are getting worse. The team, especially the bedside nurse, has to notice.</p>` },
+    { h: "The core idea: prevent secondary brain injury", html: `
+      <p>Injured brain tissue is very sensitive to low oxygen and low blood flow. Each episode of hypoxia or hypotension after brain injury is linked with worse outcome. Most daily neuro ICU decisions protect the brain from these second hits.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Threat</th><th>Typical goal (check your local protocol)</th></tr>
+        <tr><td>Hypoxia</td><td>Avoid SpO<sub>2</sub> &lt;90%; secure the airway early if consciousness is falling</td></tr>
+        <tr><td>Hypotension</td><td>Avoid it. In severe TBI, keep systolic BP ≥100–110 mmHg depending on age</td></tr>
+        <tr><td>Carbon dioxide</td><td>Normocapnia (PaCO<sub>2</sub> about 35–45 mmHg). Hyperventilation only briefly, as a bridge for herniation</td></tr>
+        <tr><td>Raised ICP</td><td>In severe TBI, treat ICP &gt;22 mmHg and aim for CPP 60–70 mmHg (<a href="#/tool/cpp">CPP calculator</a>)</td></tr>
+        <tr><td>Fever</td><td>Look for the source and treat fever</td></tr>
+        <tr><td>Seizures</td><td>Think of non-convulsive seizures when a patient does not wake as expected; get an EEG</td></tr>
+        <tr><td>Glucose</td><td>Avoid hypoglycaemia and marked hyperglycaemia</td></tr>
+        <tr><td>Sodium</td><td>Avoid hyponatraemia and fast sodium shifts (<a href="#/tool/sodium">sodium calculator</a>)</td></tr>
+      </table></div>` },
+    { h: "The neurological exam is your monitor", html: `
+      <ul>
+        <li>Record the GCS by component (for example E2 V1 M4), not just the total. Use the <a href="#/tool/gcs">GCS</a> or, in intubated patients, the <a href="#/tool/four">FOUR score</a>. Use the <a href="#/tool/nihss">NIHSS</a> for stroke.</li>
+        <li>Check pupil size and reaction every time.</li>
+        <li>Compare with the last exam, and say what changed.</li>
+      </ul>
+      <div class="callout warn"><span class="tag">Call for help now</span><ul>
+        <li>A new dilated or unreactive pupil</li>
+        <li>A fall in GCS of 2 or more points, or a fall in the motor score</li>
+        <li>A new weakness, speech problem or seizure</li>
+        <li>High blood pressure with a slow heart rate and irregular breathing (Cushing response)</li>
+      </ul></div>` },
+    { h: "A day on the neuro ICU", html: `
+      <p>Three kinds of clinical communication make up most of a trainee's day:</p>
+      <ul>
+        <li><strong>The admission history and physical (H&amp;P):</strong> the full story once, including the time of onset, the first neurological exam and the first scan.</li>
+        <li><strong>The daily progress note:</strong> what changed in the last 24 hours, organised by organ system with the neurological system first.</li>
+        <li><strong>The rounds presentation:</strong> a short spoken summary that ends with a plan for today. See <a href="#/module/rounds">Presenting a patient on neuro ICU rounds</a>.</li>
+      </ul>` },
+    { h: "How to use this toolkit", html: `
+      <ul>
+        <li><strong>Pearl of the day</strong> on the home page: one practical point a day. See <a href="#/pearls">all pearls</a>.</li>
+        <li><strong><a href="#/tools">Calculators and scales</a>:</strong> the scores used on rounds every day, with their original references. They work offline.</li>
+        <li><strong>Topic modules</strong> (<a href="#/learn">Learn</a>): short guideline-based summaries of the main conditions.</li>
+        <li><strong><a href="#/algo">Pathways</a>:</strong> step-by-step decisions.</li>
+        <li><strong><a href="#/quiz">Quiz</a></strong> and the question of the day, to test yourself.</li>
+        <li><strong><a href="#/refs">References</a>:</strong> every source, in AMA style, linked to PubMed.</li>
+      </ul>
+      <p class="muted">Content marked Draft has not yet been reviewed by faculty. This toolkit supports learning; follow your institution's protocols and your senior's advice.</p>` },
+    { h: "Your first week", html: `
+      <ul>
+        <li>Learn to examine a comatose patient well. It is the skill used most.</li>
+        <li>Know your escalation route: who to call, and how, for each patient.</li>
+        <li>Never send an unstable or deteriorating patient for a scan without monitoring and a person who can manage the airway.</li>
+        <li>On every patient, ask: what is the ICP and CPP doing, what is the sodium, and is there any sign of seizures?</li>
+        <li>Read the nursing neurological observation chart. Trends show deterioration before single values do.</li>
+        <li>Families are frightened. Give a consistent message agreed with the team.</li>
+      </ul>` }
+  ],
+  refs: [
+    { pmid: "15640647", text: "Suarez JI, et al. Length of stay and mortality in neurocritically ill patients: impact of a specialized neurocritical care team. Crit Care Med. 2004." },
+    { pmid: "27654000", text: "Carney N, et al. Guidelines for the management of severe traumatic brain injury, fourth edition. Neurosurgery. 2017." },
+    { pmid: "4136544", text: "Teasdale G, Jennett B. Assessment of coma and impaired consciousness. A practical scale. Lancet. 1974." }
+  ]
+},
+
 /* ------------------------------------------------------------------ */
 {
   id: "tbi",

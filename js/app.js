@@ -78,6 +78,19 @@
   }
 
   /* ---------- question of the day (same for everyone on a given local date) ---------- */
+  const dayNum = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  const pearls = () => NCC.pearls || [];
+  function todaysPearl() { const P = pearls(); return P.length ? P[dayNum() % P.length] : null; }
+  function pearlLink(p) {
+    const t = p.tool && byId(C, p.tool), m = p.topic && byId(M, p.topic);
+    return t ? `<a href="#/tool/${t.id}">${esc(t.title)}</a>` : m ? `<a href="#/module/${m.id}">${esc(m.title)}</a>` : "";
+  }
+  function pearlsPage() {
+    const P = pearls(), today = todaysPearl();
+    return head("Pearls", `${P.length} practical points, one a day. Drafted from the cited sources and awaiting faculty review.`) +
+      (today ? `<div class="pearl-card big"><b>Today's pearl</b><p>${esc(today.text)}</p><small>${pearlLink(today)}${today.pmid ? ` · ${cite(today.pmid)}` : ""}</small></div>` : "") +
+      `<ol class="pearl-list">${P.map((p) => `<li${p === today ? ` class="today"` : ""}><p>${esc(p.text)}</p><small>${pearlLink(p)}${p.pmid ? ` · ${cite(p.pmid)}` : ""}</small></li>`).join("")}</ol>`;
+  }
   function todaysQuestion() {
     const d = new Date();
     const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
@@ -99,11 +112,13 @@
       cont = `<a class="cont" href="#/module/${M[0].id}"><span class="chip draft">Start here</span><b>${esc(M[0].title)}</b><small>${esc(M[0].short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
     }
     const qd = todaysQuestion();
+    const pl = todaysPearl();
     const st = quizStats();
     const featured = ["gcs", "cpp", "ichscore", "osm", "sodium", "sedose"].map((id) => byId(C, id)).filter(Boolean);
     return `
       <div class="hero"><small>Welcome</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
       <div class="hub-top">
+        ${pl ? `<a class="pearl-card" href="#/pearls"><b>Pearl of the day</b><p>${esc(pl.text)}</p><em>All pearls ›</em></a>` : ""}
         ${cont}
         ${qd ? `<a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>` : ""}
       </div>
@@ -151,7 +166,7 @@
     const isOpen = (t, d) => (open && t in open ? open[t] : d);
     let html = link("#/", "home", "Home");
     groups().forEach((g) => { html += sec(g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true)); });
-    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
+    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/pearls", "star", "Pearl of the day") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
     html += sec("Calculators and scales", link("#/tools", "calc", `All ${C.length}`) + calcGroups().filter((g) => C.some((c) => c.group === g)).map((g) => link(`#/tools?g=${encodeURIComponent(g)}`, "calc", g)).join(""), isOpen("Calculators and scales", false));
     html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
     html += sec("More", link("#/saved", "star", "Saved") + link("#/refs", "refs", "References") + link("#/about", "info", "About"), isOpen("More", true));
@@ -500,6 +515,7 @@
         break;
       case "about": html = about(); break;
       case "refs": html = refsPage(params.get("q")); break;
+      case "pearls": html = pearlsPage(); break;
       default: html = notFound();
     }
     view.innerHTML = html;
