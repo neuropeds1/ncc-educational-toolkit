@@ -102,7 +102,7 @@
     const st = quizStats();
     const featured = ["gcs", "cpp", "ichscore", "osm", "sodium", "sedose"].map((id) => byId(C, id)).filter(Boolean);
     return `
-      <div class="hero"><small>Namaste</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
+      <div class="hero"><small>Welcome</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
       <div class="hub-top">
         ${cont}
         ${qd ? `<a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>` : ""}
