@@ -1,5 +1,5 @@
 ﻿/* Offline cache. Bump VERSION on every content release so phones pick up changes. */
-const VERSION = "ncc-v0.3.1";
+const VERSION = "ncc-v0.3.2";
 const FILES = [
   "./", "index.html", "css/app.css", "js/app.js", "js/calculators.js", "js/firebase-config.js", "js/content-sync.js", "js/analytics.js",
   "content/modules.js", "content/quiz.js", "content/algorithms.js",
@@ -17,10 +17,13 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-/* Cache first (fast on slow networks), then refresh the cache in the background. */
+/* Cache first (fast on slow networks), then refresh the cache in the background.
+   The content editor (admin.html) is never served from the cache: editors always get the current files. */
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (/admin(\.html|\.js)$/.test(url.pathname) || /admin\.html/.test(req.referrer || "")) return;
   e.respondWith(
     caches.open(VERSION).then((cache) =>
       cache.match(req, { ignoreSearch: true }).then((hit) => {
