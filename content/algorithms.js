@@ -54,8 +54,7 @@ NCC.algorithms = [
         <li><strong>Barbiturate coma</strong> (thiopentone or pentobarbital), titrated to burst suppression on EEG. Expect hypotension; have vasopressors ready.</li>
         <li><strong>Secondary decompressive craniectomy</strong>: lowers mortality but leaves more survivors with severe disability (RESCUEicp). Discuss goals with the family.</li>
         <li><strong>Mild hypothermia</strong> (35&ndash;36 &deg;C)</li>
-      </ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><p>Thiopentone is widely available; pentobarbital usually is not.</p></div>` },
+      </ul>` },
     controlled: { title: "ICP controlled",
       html: `<p>Continue current therapy and reassess frequently. Wean the most recently added treatments first, one at a time, watching ICP after each step.</p>` }
   }
@@ -84,8 +83,7 @@ NCC.algorithms = [
       html: `<p><strong>Midazolam IM 10 mg</strong> (&gt;40 kg) or <strong>5 mg</strong> (13&ndash;40 kg), single dose. Buccal or intranasal midazolam are alternatives. Keep trying for IV/IO access.</p>`,
       options: [ { label: "Seizure stopped", next: "stopped" }, { label: "Still seizing", next: "second" } ] },
     eclampsia: { title: "Eclampsia",
-      html: `<p><strong>Magnesium sulfate</strong>: Pritchard regimen (4 g IV plus 10 g IM loading, then 5 g IM every 4 h) or Zuspan regimen (4 g IV, then 1 g/h). Control BP, and call obstetrics. Monitor reflexes, respiratory rate and urine output. The antidote is calcium gluconate.</p>
-      <div class="callout india"><span class="tag">VERIFY</span><p>Follow your obstetric unit's protocol.</p></div>` },
+      html: `<p><strong>Magnesium sulfate</strong>: Pritchard regimen (4 g IV plus 10 g IM loading, then 5 g IM every 4 h) or Zuspan regimen (4 g IV, then 1 g/h). Control BP, and call obstetrics. Monitor reflexes, respiratory rate and urine output. The antidote is calcium gluconate. Follow your obstetric unit's protocol.</p>` },
     second: { title: "20–40 min: second-line drug (choose one)",
       html: `<ul>
         <li><strong>Levetiracetam</strong> 60 mg/kg IV over 10 min (max 4500 mg)</li>
@@ -103,7 +101,7 @@ NCC.algorithms = [
       </ul>`,
       options: [ { label: "Recurs on weaning (super-refractory)", next: "super" } ] },
     super: { title: "Super-refractory SE",
-      html: `<p>Seek expert neurology input. Re-examine the cause: autoimmune encephalitis, infection, and in India especially neurocysticercosis and tuberculosis. Options include further anaesthetic cycles, additional antiseizure drugs, and immunotherapy when autoimmune encephalitis is suspected.</p>` },
+      html: `<p>Seek expert neurology input. Re-examine the cause: autoimmune encephalitis, infection (including tuberculosis and neurocysticercosis where endemic). Options include further anaesthetic cycles, additional antiseizure drugs, and immunotherapy when autoimmune encephalitis is suspected.</p>` },
     stopped: { title: "Seizure stopped",
       html: `<ul><li>Is the patient waking up? If not by 20&ndash;30 min (or if not following commands), get an <strong>EEG</strong> to exclude non-convulsive status.</li><li>Start a maintenance antiseizure drug.</li><li>Find the cause: CT and MRI; LP if infection is possible (do not delay antimicrobials).</li></ul>` }
   }
@@ -126,14 +124,11 @@ NCC.algorithms = [
         { label: "Enoxaparin (LMWH)", next: "lmwh" },
         { label: "Aspirin / clopidogrel / other antiplatelet", next: "plt" } ] },
     vka: { title: "Vitamin K antagonist",
-      html: `<ul><li><strong>4-factor PCC</strong> (dose by INR and weight per product), plus <strong>vitamin K 10 mg IV</strong> slowly</li><li>If PCC is unavailable: <strong>FFP 10&ndash;15 mL/kg</strong> plus vitamin K IV. It is slower, carries a volume load, and may need repeat INR checks.</li><li>Recheck INR 15&ndash;60 min after PCC; aim for INR &lt;1.3.</li></ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><p>Acenocoumarol is common in India; reverse it in the same way. PCC cost can delay its use, so do not delay FFP if PCC cannot be obtained quickly.</p></div>` },
+      html: `<ul><li><strong>4-factor PCC</strong> (dose by INR and weight per product), plus <strong>vitamin K 10 mg IV</strong> slowly</li><li>If PCC is unavailable: <strong>FFP 10&ndash;15 mL/kg</strong> plus vitamin K IV. It is slower, carries a volume load, and may need repeat INR checks.</li><li>Recheck INR 15&ndash;60 min after PCC; aim for INR &lt;1.3.</li></ul>` },
     dabi: { title: "Dabigatran",
-      html: `<ul><li><strong>Idarucizumab 5 g IV</strong> (2 &times; 2.5 g)</li><li>If unavailable: <strong>PCC 50 U/kg</strong> (activated PCC is an option); consider <strong>haemodialysis</strong>, especially with renal impairment</li><li>Activated charcoal if the last dose was within 2 h</li></ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><p>Idarucizumab availability is limited. Find out in advance where it can be obtained in your city.</p></div>` },
+      html: `<ul><li><strong>Idarucizumab 5 g IV</strong> (2 &times; 2.5 g)</li><li>If unavailable: <strong>PCC 50 U/kg</strong> (activated PCC is an option); consider <strong>haemodialysis</strong>, especially with renal impairment</li><li>Activated charcoal if the last dose was within 2 h</li></ul>` },
     fxa: { title: "Factor Xa inhibitor",
-      html: `<ul><li><strong>Andexanet alfa</strong> if available, <em>or</em> <strong>4-factor PCC 50 U/kg</strong></li><li>Activated charcoal if the last dose was within 2 h</li></ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><p>Andexanet alfa is not marketed in India, so 4-factor PCC is the practical choice.</p></div>` },
+      html: `<ul><li><strong>Andexanet alfa</strong> if available, <em>or</em> <strong>4-factor PCC 50 U/kg</strong></li><li>Activated charcoal if the last dose was within 2 h</li></ul>` },
     ufh: { title: "Unfractionated heparin",
       html: `<p><strong>Protamine 1 mg per 100 units</strong> of heparin given in the previous 2&ndash;3 h (max 50 mg), IV slowly. Recheck aPTT.</p>` },
     lmwh: { title: "Enoxaparin",

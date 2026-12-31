@@ -199,7 +199,7 @@
       rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
     ].join("");
     return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>${bmButton("module:" + m.id)}`) + `
-      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review. Statements marked VERIFY need confirmation for local practice.</div>` : ""}
+      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review.</div>` : ""}
       <details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
       ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
       ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}

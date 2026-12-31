@@ -100,7 +100,7 @@ function listModules() {
 
 const SNIPS = {
   "Key points": `<div class="callout pearl"><span class="tag">Key points</span><ul>\n  <li>...</li>\n</ul></div>`,
-  "India context": `<div class="callout india"><span class="tag">India context · VERIFY</span>\n  <p>...</p>\n</div>`,
+  "Local practice note": `<div class="callout india"><span class="tag">Local practice</span>\n  <p>...</p>\n</div>`,
   "Warning": `<div class="callout warn"><span class="tag">Safety</span>\n  <p>...</p>\n</div>`,
   "Bullet list": `<ul>\n  <li>...</li>\n  <li>...</li>\n</ul>`,
   "Table": `<div class="table-wrap"><table>\n  <tr><th>Heading</th><th>Heading</th></tr>\n  <tr><td>...</td><td>...</td></tr>\n</table></div>`,
@@ -343,7 +343,7 @@ function editRef(r) {
       <div class="f"><label>Web link (https://…), optional</label><input type="text" id="rurl" value="${esc(r.url || "")}"></div>
       <div class="f"><label>Short note shown under the citation, optional</label><input type="text" id="rnote" value="${esc(r.note || "")}"></div>
     </div>
-    ${isNew ? `<div class="f"><label>ID for a source without a PMID (lowercase letters, numbers, hyphens)</label><input type="text" id="rid" placeholder="e.g. thoa-india"></div>` : ""}
+    ${isNew ? `<div class="f"><label>ID for a source without a PMID (lowercase letters, numbers, hyphens)</label><input type="text" id="rid" placeholder="e.g. who-guideline-2024"></div>` : ""}
     <div class="sticky-save"><div class="btn-row"><button class="btn" id="save">Save reference</button>${isNew ? "" : `<button class="btn secondary" id="del">Delete reference</button>`}</div><div id="msg"></div></div>`;
   const look = async () => {
     const p = $("#rpmid").value.trim();

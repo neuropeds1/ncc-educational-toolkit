@@ -7,8 +7,7 @@
   group: the menu section the module is listed under (e.g. "Trauma", "Cerebrovascular").
   status: "draft" until a faculty reviewer signs off; then set status:"reviewed",
   reviewer:"Name, credentials", reviewed:"YYYY-MM-DD".
-  Callout boxes inside html: <div class="callout pearl|warn|india"><span class="tag">Label</span>...</div>
-  Anything marked VERIFY is an India-specific statement that needs local confirmation.
+  Callout boxes inside html: <div class="callout pearl|warn"><span class="tag">Label</span>...</div>
 */
 window.NCC = window.NCC || {};
 NCC.modules = [
@@ -58,18 +57,14 @@ NCC.modules = [
         <li>Zero the arterial transducer at the tragus (level of the foramen of Monro) when calculating CPP.</li>
         <li>Use the tiered approach in <a href="#/algo/icp">ICP crisis pathway</a>.</li>
       </ul>
-      <div class="callout india"><span class="tag">India context</span>
-        <p>ICP monitoring is not available in many Indian ICUs. In the BEST-TRIP trial (Bolivia, Ecuador), treatment guided by serial CT and clinical examination produced outcomes similar to treatment guided by an ICP monitor. In settings without monitors, use a structured imaging-and-examination protocol and a low threshold for repeat CT. Do not use empirical hyperosmolar therapy indefinitely without reassessment.</p>
-      </div>` },
+      <p>Where ICP monitoring is not available: in the BEST-TRIP trial, treatment guided by serial CT and clinical examination produced outcomes similar to treatment guided by an ICP monitor. Use a structured imaging-and-examination protocol with a low threshold for repeat CT, and do not continue empirical hyperosmolar therapy without reassessment.</p>` },
     { h: "Hyperosmolar therapy", html: `
       <ul>
         <li><strong>Mannitol 20%:</strong> 0.25&ndash;1 g/kg IV over 15&ndash;20 min (= 1.25&ndash;5 mL/kg of 20% solution). Causes diuresis; replace losses to avoid hypotension. Classically held if serum osmolality &gt;320 mOsm/kg or osmolar gap &gt;20 (see <a href="#/tool/osm">osmolality tool</a>).</li>
         <li><strong>Hypertonic saline 3%:</strong> 2.5&ndash;5 mL/kg (or 250 mL) bolus. Can be given peripherally for short periods. Avoid in severe hyponatraemia without a correction plan.</li>
+        <li>Concentrated (23.4%) saline requires central venous access.</li>
         <li>Check sodium and osmolality every 6 h while dosing.</li>
-      </ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span>
-        <p>20% mannitol and 3% NaCl are widely stocked. Concentrated (23.4%) saline is less commonly available; if used, it requires central access.</p>
-      </div>` },
+      </ul>` },
     { h: "Other management", html: `
       <ul>
         <li><strong>Seizure prophylaxis:</strong> 7 days of phenytoin reduces early post-traumatic seizures. It does not prevent late epilepsy. Levetiracetam is widely used as an alternative.</li>
@@ -139,13 +134,7 @@ NCC.modules = [
         <li>Hyponatraemia (cerebral salt wasting or SIADH) is associated with DCI. Fluid restriction is harmful after SAH.</li>
         <li>Treat with sodium supplementation or hypertonic saline. Fludrocortisone may be considered to limit natriuresis.</li>
         <li>Use the <a href="#/tool/sodium">sodium change tool</a> to estimate the effect of each litre of fluid.</li>
-      </ul>` },
-    { h: "India context", html: `
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><ul>
-        <li>Nimodipine 30 mg tablets are widely available; IV nimodipine is costly and inconsistently stocked.</li>
-        <li>Endovascular coiling is concentrated in tertiary centres. Arrange early transfer after airway, BP and hydrocephalus are stabilised. Microsurgical clipping remains common.</li>
-        <li>TCD availability varies. Serial bedside neurological examinations remain the core DCI monitor.</li>
-      </ul></div>` }
+      </ul>` }
   ],
   refs: [
     { pmid: "37212182", text: "Hoh BL, et al. 2023 AHA/ASA Guideline for aneurysmal subarachnoid hemorrhage. Stroke. 2023." },
@@ -181,10 +170,8 @@ NCC.modules = [
       <ul>
         <li>Start treatment within 2 h and reach the target within 1 h. Aim for smooth, sustained control and avoid large swings.</li>
         <li>ATACH-2: intensive lowering to 110&ndash;139 mmHg did not improve outcome and caused more renal adverse events.</li>
-      </ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span>
-        <p>IV labetalol (bolus, then infusion) is the most widely available agent. Nicardipine infusion is available in some centres; urapidil and esmolol are alternatives. Clevidipine is generally not available in India.</p>
-      </div>` },
+        <li>Titratable IV agents include labetalol, nicardipine and clevidipine; choose by local availability.</li>
+      </ul>` },
     { h: "Reversal of antithrombotics", html: `
       <p>Step through the <a href="#/algo/reversal">reversal pathway</a>.</p>
       <div class="table-wrap"><table>
@@ -195,10 +182,7 @@ NCC.modules = [
         <tr><td>Unfractionated heparin</td><td>Protamine 1 mg per 100 units given in the last 2&ndash;3 h (max 50 mg)</td></tr>
         <tr><td>Enoxaparin (within 8 h)</td><td>Protamine 1 mg per 1 mg enoxaparin (max 50 mg)</td></tr>
         <tr><td>Antiplatelets</td><td>No platelet transfusion unless going to surgery (PATCH: harm). Desmopressin 0.4 &micro;g/kg may be considered.</td></tr>
-      </table></div>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span>
-        <p>Acenocoumarol is commonly prescribed in India and is reversed in the same way as warfarin. Andexanet alfa is not marketed in India and idarucizumab availability is limited. PCC is available but costly, so FFP is often the only option; start it early and watch for volume overload.</p>
-      </div>` },
+      </table></div>` },
     { h: "Surgery and general care", html: `
       <ul>
         <li><strong>Cerebellar ICH</strong> with neurological deterioration, brainstem compression, hydrocephalus, or volume &ge;15 mL: surgical evacuation. An EVD alone is not enough.</li>
@@ -223,7 +207,7 @@ NCC.modules = [
   id: "se",
   group: "Seizures",
   title: "Status epilepticus",
-  short: "Time-based treatment, dosing, refractory SE, causes in India",
+  short: "Time-based treatment, dosing, refractory SE, finding the cause",
   audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
   status: "draft", reviewer: null, reviewed: null, updated: "2026-12-30",
   related: { algo: ["se"], tools: ["sedose"], quiz: "se" },
@@ -253,12 +237,9 @@ NCC.modules = [
       <ul>
         <li>Check glucose, sodium, calcium, magnesium, renal and liver function, toxicology, and antiseizure drug levels in known epilepsy.</li>
         <li>Do CT, then MRI. Do a lumbar puncture if infection is possible; start empirical antimicrobials without waiting for the LP.</li>
-      </ul>
-      <div class="callout india"><span class="tag">India context &middot; VERIFY</span><ul>
-        <li>Common causes to consider: neurocysticercosis, tuberculous meningitis or tuberculoma, viral and Japanese encephalitis, scrub typhus, cerebral malaria (in endemic areas), cerebral venous thrombosis (including postpartum), hyponatraemia, and eclampsia.</li>
+        <li>Causes to consider include CNS infection (bacterial, viral and autoimmune encephalitis, tuberculosis, neurocysticercosis and cerebral malaria where endemic), stroke and cerebral venous thrombosis, metabolic causes such as hyponatraemia, drug withdrawal or toxicity, and eclampsia.</li>
         <li><strong>Eclampsia:</strong> magnesium sulfate is the drug of choice. Pritchard regimen: 4 g IV plus 10 g IM loading dose, then 5 g IM every 4 h; or Zuspan regimen: 4 g IV, then 1 g/h. Follow your obstetric unit's protocol.</li>
-        <li>Fosphenytoin is not consistently available, so phenytoin is often used. Lorazepam injection supply can be intermittent; midazolam IM or IV is an effective alternative.</li>
-      </ul></div>` }
+      </ul>` }
   ],
   refs: [
     { pmid: "22528274", text: "Brophy GM, et al. Guidelines for the evaluation and management of status epilepticus. Neurocrit Care. 2012." },
@@ -271,34 +252,24 @@ NCC.modules = [
 {
   id: "bsd",
   group: "Brain death and donation",
-  title: "Brainstem death certification in India",
-  short: "Legal framework (THOA), the examination, apnoea test, family and donation",
+  title: "Brain death (death by neurologic criteria)",
+  short: "Prerequisites, the examination, apnoea test, ancillary tests, family and donation",
   audience: ["Residents/fellows", "Attendings", "Nurses/APPs"],
-  status: "draft", reviewer: null, reviewed: null, updated: "2026-12-30",
+  status: "draft", reviewer: null, reviewed: null, updated: "2026-12-31",
   related: { algo: [], tools: [], quiz: "bsd" },
   sections: [
     { h: "Key points", html: `
       <div class="callout pearl"><span class="tag">Key points</span><ul>
-        <li>In India, brainstem death is legal death under the Transplantation of Human Organs Act (THOA) 1994.</li>
-        <li>Certification requires a Board of Medical Experts and two sets of tests at least 6 hours apart.</li>
-        <li>Confirm the preconditions before testing: a known, irreversible cause, with confounders excluded.</li>
-      </ul></div>
-      <div class="callout draft"><span class="tag">VERIFY</span>
-        <p>Legal details below are summarised from THOA 1994, the 2011 amendment and the 2014 Rules. Confirm against the current Gazette notification, NOTTO guidance and your state's rules before teaching from this module.</p>
-      </div>` },
-    { h: "Board of Medical Experts (India)", html: `
-      <ol>
-        <li>The registered medical practitioner in charge of the hospital</li>
-        <li>An independent registered medical practitioner (specialist) nominated from an approved panel</li>
-        <li>A neurologist or neurosurgeon nominated from the panel. Under the 2014 Rules, if neither is available, a surgeon, physician, anaesthetist or intensivist may be nominated.</li>
-        <li>The registered medical practitioner treating the patient</li>
-      </ol>
-      <p>Board members must not be part of the transplant team for the recipient. Certification is documented on the prescribed form, with the two sets of tests at least 6 h apart.</p>` },
-    { h: "Preconditions", html: `
+        <li>Brain death is death: the complete and permanent loss of brain function, including the brainstem.</li>
+        <li>It is a clinical diagnosis: prerequisites, a full examination showing coma, absent brainstem reflexes, and a positive apnoea test.</li>
+        <li>Confirm the prerequisites before examining: a known, irreversible cause, with confounders excluded.</li>
+        <li>Who may certify, how many examinations are needed, and the documentation required are set by local law and hospital policy. Follow them.</li>
+      </ul></div>` },
+    { h: "Prerequisites", html: `
       <ul>
-        <li>An established, irreversible cause of coma consistent with brainstem death, confirmed on imaging</li>
-        <li>No sedative, analgesic or neuromuscular-blocking drug effect. Allow adequate clearance time, which is longer in renal or hepatic failure or after hypothermia.</li>
-        <li>Core temperature &ge;36 &deg;C; systolic BP &ge;100 mmHg or MAP &ge;60 mmHg</li>
+        <li>An established, irreversible cause of coma consistent with brain death, confirmed on imaging. After cardiac arrest or other hypoxic-ischaemic injury, wait at least 24 h before evaluation.</li>
+        <li>No sedative, analgesic or neuromuscular-blocking drug effect. Allow adequate clearance time (commonly at least 5 half-lives), longer in renal or hepatic failure or after hypothermia; confirm a normal train-of-four if a blocker was given.</li>
+        <li>Core temperature &ge;36 &deg;C; in adults, systolic BP &ge;100 mmHg or MAP &ge;60 mmHg</li>
         <li>No severe metabolic or endocrine disturbance that could explain the coma (sodium, glucose, uraemia, hepatic encephalopathy, thyroid)</li>
       </ul>` },
     { h: "Clinical examination", html: `
@@ -308,28 +279,31 @@ NCC.modules = [
         <li>Absent corneal reflexes</li>
         <li>Absent oculocephalic reflex (only if the cervical spine has been cleared) and absent oculovestibular reflex (cold caloric test, 50 mL ice water each ear after confirming intact tympanic membranes)</li>
         <li>Absent gag and cough (tracheal suction) reflexes</li>
-      </ul>` },
+        <li>Absent facial movement to noxious stimulus</li>
+      </ul>
+      <p>The 2023 consensus guideline requires one examination in adults and two examinations, by different clinicians at least 12 h apart, in children. Local law may require more.</p>` },
     { h: "Apnoea test", html: `
       <ol>
         <li>Preoxygenate with 100% O<sub>2</sub> for at least 10 min. Start from normocapnia (PaCO<sub>2</sub> 35&ndash;45 mmHg) and confirm with a baseline blood gas.</li>
         <li>Disconnect from the ventilator, or use CPAP, while maintaining oxygenation (e.g., an O<sub>2</sub> catheter at the carina, or CPAP).</li>
         <li>Watch closely for any respiratory effort.</li>
-        <li>The test is positive (consistent with brainstem death) when there are no respiratory movements and PaCO<sub>2</sub> &ge;60 mmHg <em>and</em> &ge;20 mmHg above baseline.</li>
+        <li>The test is positive (consistent with brain death) when there are no respiratory movements and PaCO<sub>2</sub> &ge;60 mmHg <em>and</em> &ge;20 mmHg above baseline.</li>
         <li>Abort if SBP falls below 90 mmHg or SpO<sub>2</sub> below 85% despite intervention. Draw an arterial blood gas before reconnecting.</li>
-      </ol>
-      <p>Ancillary tests (e.g., cerebral blood flow studies) are used when the full examination or the apnoea test cannot be completed. They do not replace the clinical examination.</p>` },
+      </ol>` },
+    { h: "Ancillary tests", html: `
+      <ul>
+        <li>Use an ancillary test only when the full examination or the apnoea test cannot be completed or interpreted. It does not replace the clinical examination.</li>
+        <li>The 2023 guideline recommends blood flow studies (such as digital subtraction angiography or radionuclide perfusion scintigraphy) rather than EEG.</li>
+      </ul>` },
     { h: "Family communication and donation", html: `
       <ul>
-        <li>Explain clearly that brainstem death is death. Avoid phrases such as &ldquo;life support&rdquo; or &ldquo;nothing more can be done&rdquo;.</li>
-        <li>Keep the conversation about death separate from the conversation about organ donation where possible, and involve the hospital transplant coordinator.</li>
-        <li>The 2011 amendment introduced a &ldquo;required request&rdquo;: ICU staff should inform eligible families of the option to donate (VERIFY current state rules).</li>
-        <li>Notify the donor to the appropriate network (NOTTO/ROTTO/SOTTO) according to state process.</li>
+        <li>Explain clearly that brain death is death. Avoid phrases such as &ldquo;life support&rdquo; or &ldquo;nothing more can be done&rdquo;.</li>
+        <li>Keep the conversation about death separate from the conversation about organ donation where possible, and involve the hospital donation or transplant coordinator.</li>
+        <li>Follow local law and policy on informing families about donation and on notifying the organ procurement organisation.</li>
       </ul>` }
   ],
   refs: [
-    { pmid: "37821233", text: "Greer DM, et al. Pediatric and Adult Brain Death/Death by Neurologic Criteria Consensus Guideline. Neurology. 2023." },
-    { pmid: null, text: "Transplantation of Human Organs Act, 1994 (amended 2011) and Transplantation of Human Organs and Tissues Rules, 2014. Government of India." }
+    { pmid: "37821233", text: "Greer DM, et al. Pediatric and Adult Brain Death/Death by Neurologic Criteria Consensus Guideline. Neurology. 2023." }
   ]
 }
-
 ];

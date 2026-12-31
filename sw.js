@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION on every content release so phones pick up changes. */
-const VERSION = "ncc-v0.6.1";
+const VERSION = "ncc-v0.7.0";
 const FILES = [
   "./", "index.html", "css/app.css", "js/app.js", "js/calculators.js", "js/firebase-config.js", "js/content-sync.js", "js/analytics.js",
   "content/modules.js", "content/quiz.js", "content/algorithms.js", "content/references.js", "content/about.js", "content/team.js", "js/worldmap.js", "js/citations.js",

@@ -10,7 +10,7 @@ Live site: https://neuropeds1.github.io/ncc-educational-toolkit/ · Content edit
 
 | Section | Contents |
 |---|---|
-| Learn | 5 modules: severe TBI, aSAH, spontaneous ICH, status epilepticus, brainstem death certification in India (THOA) |
+| Learn | 5 modules: severe TBI, aSAH, spontaneous ICH, status epilepticus, brain death (death by neurologic criteria) |
 | Quiz | 15 MCQs with explanations and PMIDs; progress on the device; "review missed"; question of the day |
 | Tools | GCS (with VT), FOUR, ICH score, ABC/2, MAP/CPP, serum osmolality and gap (accepts **blood urea**), Adrogué–Madias sodium change, SAH grades, status epilepticus doses |
 | Pathways | ICP crisis (SIBICC tiers), status epilepticus (with an eclampsia branch), antithrombotic reversal in ICH |
@@ -40,7 +40,7 @@ The **framework is code** (this repository). The **content lives in Firestore**:
 
 ### Faculty review workflow
 1. New and imported items are "Draft", shown with a yellow label in the toolkit.
-2. The reviewer checks every statement marked **VERIFY**. These are India-specific points (drug availability, THOA rules, local regimens) that were not drawn from the cited guideline.
+2. The reviewer checks every statement against the cited guideline and current practice.
 3. In the editor, set *Review status* to "Faculty reviewed" and enter the reviewer's name and the review date (both required). Save, then Publish.
 
 ## Formulas (for reviewer checking)

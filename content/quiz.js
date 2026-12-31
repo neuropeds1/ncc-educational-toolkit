@@ -77,19 +77,19 @@ NCC.quiz = [
 
 /* BSD */
 { id: "bsd-1", topic: "bsd",
-  stem: "Under India's THOA framework, what is the minimum interval between the two sets of brainstem death tests in an adult?",
-  options: ["1 hour", "6 hours", "12 hours", "24 hours"], answer: 1,
-  explain: "The Board of Medical Experts performs two sets of tests at least 6 hours apart (verify against the current Rules).",
-  pmid: null },
+  stem: "The apnoea test cannot be completed because the patient desaturates. Which ancillary test does the 2023 consensus guideline recommend?",
+  options: ["EEG", "Somatosensory evoked potentials", "A cerebral blood flow study", "Repeat CT of the head"], answer: 2,
+  explain: "When the examination or apnoea test cannot be completed, the guideline recommends a blood flow study (such as angiography or radionuclide perfusion scintigraphy) rather than EEG. It does not replace the parts of the examination that can be done.",
+  pmid: "37821233" },
 { id: "bsd-2", topic: "bsd",
-  stem: "Which PaCO2 result during the apnoea test is consistent with brainstem death, provided there is no respiratory effort?",
+  stem: "Which PaCO2 result during the apnoea test is consistent with brain death, provided there is no respiratory effort?",
   options: ["PaCO2 ≥45 mmHg", "PaCO2 ≥50 mmHg", "PaCO2 ≥60 mmHg and ≥20 mmHg above baseline", "Any rise of 10 mmHg"], answer: 2,
   explain: "The apnoea test is positive when there is no respiratory effort at PaCO2 ≥60 mmHg and ≥20 mmHg above the pre-test baseline.",
   pmid: "37821233" },
 { id: "bsd-3", topic: "bsd",
-  stem: "Which of these is NOT a precondition for starting brainstem death testing?",
+  stem: "Which of these is NOT a prerequisite for starting brain death evaluation?",
   options: ["Core temperature ≥36 °C", "Exclusion of sedative drug effect", "A known irreversible cause of coma", "An EEG showing electrocerebral silence"], answer: 3,
-  explain: "Brainstem death is a clinical diagnosis. EEG and other ancillary tests are used only when the examination or apnoea test cannot be completed.",
+  explain: "Brain death is a clinical diagnosis. Ancillary tests are used only when the examination or apnoea test cannot be completed.",
   pmid: "37821233" }
 
 ];
