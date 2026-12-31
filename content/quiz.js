@@ -90,6 +90,21 @@ NCC.quiz = [
   stem: "Which of these is NOT a prerequisite for starting brain death evaluation?",
   options: ["Core temperature ≥36 °C", "Exclusion of sedative drug effect", "A known irreversible cause of coma", "An EEG showing electrocerebral silence"], answer: 3,
   explain: "Brain death is a clinical diagnosis. Ancillary tests are used only when the examination or apnoea test cannot be completed.",
-  pmid: "37821233" }
+  pmid: "37821233" },
+{ id: "rounds-1", topic: "rounds",
+  stem: "On neuro ICU rounds, which is the most useful way to report the neurological examination?",
+  options: ["\"GCS 10, neuro stable\"", "\"Off sedation for 2 h: E3 V4 M6, follows commands, pupils 3 mm brisk; unchanged since yesterday\"", "\"Patient looks better today\"", "Read out every value from the nursing chart"], answer: 1,
+  explain: "Give the sedation state, the GCS by component with what the patient actually does, the pupils, and a comparison with the last exam. Totals and labels such as \"stable\" hide change.",
+  pmid: null },
+{ id: "rounds-2", topic: "rounds",
+  stem: "Which element is most specific to presenting a patient with aneurysmal SAH?",
+  options: ["The admission weight", "The post-bleed day", "The home medication list", "The admission chest X-ray"], answer: 1,
+  explain: "Delayed cerebral ischaemia peaks on days 3 to 14 after the bleed, so the post-bleed day frames the risk and the plan (nimodipine day, vasospasm surveillance).",
+  pmid: "37212182" },
+{ id: "rounds-3", topic: "rounds",
+  stem: "In the I-PASS handover format, what does the second S stand for?",
+  options: ["Sedation", "Synthesis by the receiver", "Seizure plan", "Systems review"], answer: 1,
+  explain: "I-PASS: Illness severity, Patient summary, Action list, Situation awareness and contingency planning, and Synthesis by the receiver. Its introduction was associated with fewer medical errors.",
+  pmid: "25372088" }
 
 ];

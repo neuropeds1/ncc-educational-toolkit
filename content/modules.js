@@ -305,5 +305,100 @@ NCC.modules = [
   refs: [
     { pmid: "37821233", text: "Greer DM, et al. Pediatric and Adult Brain Death/Death by Neurologic Criteria Consensus Guideline. Neurology. 2023." }
   ]
+},
+
+/* ------------------------------------------------------------------ */
+{
+  id: "rounds",
+  group: "Clinical skills",
+  title: "Presenting a patient on neuro ICU rounds",
+  short: "A neuro-first structure, a pocket script, worked examples and common pitfalls",
+  audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
+  status: "draft", reviewer: null, reviewed: null, updated: "2026-12-31",
+  related: { algo: [], tools: ["gcs", "four", "cpp"], quiz: "rounds" },
+  sections: [
+    { h: "Key points", html: `
+      <div class="callout pearl"><span class="tag">Key points</span><ul>
+        <li>Lead with the neurological exam and what has <em>changed</em> since yesterday. On a neuro ICU, the exam is the vital sign.</li>
+        <li>Report findings, not labels: &ldquo;opens eyes to voice, localises with the right arm&rdquo; is more useful than &ldquo;GCS 10&rdquo; or &ldquo;stable&rdquo;.</li>
+        <li>Give numbers with ranges and trends (ICP 12&ndash;18, two spikes to 26 with suctioning), not single values.</li>
+        <li>Finish with a numbered, problem-based plan and a clear daily goal for the team and the family.</li>
+        <li>Aim for 3&ndash;5 minutes for a stable patient. Say early if the patient is unstable.</li>
+      </ul></div>` },
+    { h: "The order of the presentation", html: `
+      <ol>
+        <li><strong>One-liner.</strong> Age, sex, the one or two background conditions that matter, the diagnosis, and the day count that matters for this disease (ICU day, post-bleed day for SAH, post-operative day, day since injury).</li>
+        <li><strong>Last 24 hours.</strong> Events in time order: deterioration, procedures, imaging, new drugs, escalation or weaning.</li>
+        <li><strong>Neurological examination</strong> (see the next section), compared with the last exam.</li>
+        <li><strong>Neuromonitoring.</strong> ICP range and time above threshold, CPP, EVD (level, open or clamped, 24-h output, CSF appearance), brain oxygen, TCD, and continuous EEG findings.</li>
+        <li><strong>Imaging and key results</strong> since the last round, compared with the previous study.</li>
+        <li><strong>Systems</strong> (see below), briefly, unless a system is the active problem.</li>
+        <li><strong>Lines, tubes and drains</strong> with their day count, and whether each one is still needed.</li>
+        <li><strong>Assessment and plan</strong> by problem, neurological problems first.</li>
+        <li><strong>Goals, family and disposition.</strong> What the family has been told, who is the decision-maker, and the plan for the next 24 h.</li>
+      </ol>` },
+    { h: "Presenting the neurological examination", html: `
+      <ul>
+        <li><strong>Sedation first.</strong> Name the drugs and doses, the sedation score (for example RASS), and whether the exam was done on, off or during a sedation hold.</li>
+        <li><strong>Level of consciousness.</strong> Give the GCS by component (E, V, M; V as &ldquo;T&rdquo; if intubated) and what the patient actually does, such as following commands, tracking, or localising. Use the <a href="#/tool/gcs">GCS</a> or <a href="#/tool/four">FOUR score</a> tools.</li>
+        <li><strong>Pupils.</strong> Size in mm and reactivity on each side, with pupillometer values if used.</li>
+        <li><strong>Brainstem reflexes</strong> when the patient is comatose: corneal, cough, gag, oculocephalic.</li>
+        <li><strong>Motor exam by limb</strong>, strength grade or best response, and any new asymmetry.</li>
+        <li><strong>Language, vision and cranial nerves</strong> where relevant to the lesion.</li>
+        <li><strong>Seizures.</strong> Clinical events and EEG findings.</li>
+        <li>End with one sentence: <em>better, worse or unchanged</em> compared with the last exam, and since when.</li>
+      </ul>` },
+    { h: "Systems, briefly", html: `
+      <div class="table-wrap"><table>
+        <tr><th>System</th><th>What to say</th></tr>
+        <tr><td>Cardiovascular</td><td>BP range against the target for this disease (for example SBP &lt;160 before the aneurysm is secured), vasopressors or antihypertensives and doses, CPP target</td></tr>
+        <tr><td>Respiratory</td><td>Airway, ventilator mode and settings, SpO<sub>2</sub>, PaCO<sub>2</sub> against the target, plans to wean or extubate</td></tr>
+        <tr><td>Renal, fluids, electrolytes</td><td>Fluid balance, sodium trend and target, osmolality and hyperosmolar doses (<a href="#/tool/osm">osmolality tool</a>), urine output</td></tr>
+        <tr><td>GI and nutrition</td><td>Feeding route and goal reached, bowel care, stress ulcer prophylaxis if indicated</td></tr>
+        <tr><td>Haematology</td><td>Hb, platelets, coagulation; anticoagulation or reversal status; VTE prophylaxis and when it can start</td></tr>
+        <tr><td>Infection</td><td>Temperature curve, cultures (including CSF if there is a drain), antimicrobials with day number and planned duration</td></tr>
+        <tr><td>Endocrine</td><td>Glucose range, steroid use</td></tr>
+      </table></div>` },
+    { h: "Daily checklist before you finish", html: `
+      <p>Run through a short checklist at the end, adapted from FAST HUG and the ICU daily goals form:</p>
+      <ul>
+        <li><strong>F</strong>eeding &middot; <strong>A</strong>nalgesia &middot; <strong>S</strong>edation (and the plan for a sedation hold) &middot; <strong>T</strong>hromboprophylaxis</li>
+        <li><strong>H</strong>ead of bed elevated &middot; <strong>U</strong>lcer prophylaxis &middot; <strong>G</strong>lucose control</li>
+        <li>Seizure prophylaxis: indicated, and for how long? &middot; Lines and drains: still needed? &middot; Mobilisation and therapy</li>
+        <li>Today's goal in one sentence, and who will update the family</li>
+      </ul>` },
+    { h: "Worked example", html: `
+      <div class="callout pearl"><span class="tag">Example (fictional patient)</span>
+        <p><strong>One-liner:</strong> 54-year-old woman with hypertension, admitted with Hunt&ndash;Hess 3, modified Fisher 4 aneurysmal SAH from an anterior communicating artery aneurysm, coiled on day 0; now post-bleed day 6.</p>
+        <p><strong>Last 24 h:</strong> at 02:00 the nurse found new word-finding difficulty. CT showed no new bleed or hydrocephalus; CTA showed moderate A2 vasospasm. Induced hypertension was started with noradrenaline.</p>
+        <p><strong>Exam:</strong> no sedation. Eyes open spontaneously, follows commands, mild expressive aphasia that is improving since 06:00. Pupils 3 mm, brisk both sides. Full strength in all four limbs. Better than at 02:00, worse than yesterday morning.</p>
+        <p><strong>Monitoring:</strong> EVD open at 15 cmH<sub>2</sub>O, 180 mL in 24 h, clear CSF, ICP 8&ndash;12. TCD: right MCA mean velocity 165 cm/s, up from 110.</p>
+        <p><strong>Systems:</strong> noradrenaline 0.08 &micro;g/kg/min with SBP 170&ndash;185 against a goal of 180. Sodium 131, down from 136, positive 1.2 L, urine output 3.1 L.</p>
+        <p><strong>Plan:</strong> (1) DCI with symptomatic vasospasm: continue induced hypertension to effect, neuro checks every hour, and a low threshold for angiography with intra-arterial therapy if there is no improvement. (2) Hyponatraemia, likely cerebral salt wasting: no fluid restriction; sodium tablets and 3% saline to a target of 135&ndash;140, sodium every 6 h. (3) Continue nimodipine, day 7 of 21. (4) EVD: no clamp trial during vasospasm. Family to be updated this afternoon.</p>
+      </div>` },
+    { h: "Common pitfalls", html: `
+      <ul>
+        <li>&ldquo;Neuro exam stable&rdquo; with no detail. Stable compared with what, and when?</li>
+        <li>A GCS total with no components, or no mention of sedation.</li>
+        <li>Reading out every value from the chart. Choose the values that change decisions, and give trends.</li>
+        <li>Presenting the EVD without its level, whether it is open, and the CSF output.</li>
+        <li>Missing the disease-specific day count (post-bleed day, post-operative day).</li>
+        <li>A plan that lists facts but no decisions. Each problem should end in an action or a target.</li>
+        <li>Forgetting the family update and goals of care.</li>
+        <li>Guessing. &ldquo;I don't know; I'll find out by 10:00&rdquo; is a good answer.</li>
+      </ul>` },
+    { h: "Nurse and APP presentations, and handover", html: `
+      <ul>
+        <li>Bedside nurses often see the change first. A short nursing report of the neuro exam trend, ICP and EVD events, and family concerns at the start of rounds is valuable.</li>
+        <li>At shift handover, use a structured format such as <strong>I-PASS</strong>: Illness severity, Patient summary, Action list, Situation awareness and contingency planning (&ldquo;if the ICP stays above 22 for 5 minutes, then&hellip;&rdquo;), and Synthesis by the receiver.</li>
+        <li>For any patient at risk of herniation, hand over the specific triggers to escalate and who to call.</li>
+      </ul>` }
+  ],
+  refs: [
+    { pmid: "25372088", text: "Starmer AJ, et al. Changes in medical errors after implementation of a handoff program (I-PASS). N Engl J Med. 2014." },
+    { pmid: "15942334", text: "Vincent JL. Give your patient a fast hug (at least) once a day. Crit Care Med. 2005." },
+    { pmid: "12800116", text: "Pronovost P, et al. Improving communication in the ICU using daily goals. J Crit Care. 2003." }
+  ]
 }
+
 ];
