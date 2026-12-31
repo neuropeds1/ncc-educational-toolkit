@@ -489,6 +489,7 @@ function editPerson(p) {
       <div class="btn-row"><button class="btn secondary" id="impRefs">Import starter references and About page</button></div><div id="rmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Import starter content</h2>
       <p>Copies the ${SEED.modules.length} modules, ${SEED.quiz.length} questions and ${SEED.algorithms.length} pathways bundled with the website into Firestore. Use this once, when Firestore is empty. Items with the same ID are overwritten.</p>
+      <p class="muted"><strong>Starter modules:</strong> ${SEED.modules.map((m) => esc(m.title)).join(" · ")}</p>
       <div class="btn-row"><button class="btn secondary" id="imp">Import starter content</button></div><div id="imsg"></div></div>`;
   $("#pub").onclick = async () => {
     try { await setDoc(doc(db, "meta", "content"), { version: increment(1), updated: serverTimestamp(), by: me }, { merge: true }); publishView(); }

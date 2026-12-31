@@ -48,18 +48,38 @@
   <main id="adm"><p class="muted">Loading…</p></main>
 
   <!-- Bundled starter content (used only for the one-time import) and the HTML cleaner -->
-  <script src="content/modules.js"></script>
-  <script src="content/quiz.js"></script>
-  <script src="content/algorithms.js"></script>
-<script src="content/references.js"></script>
-<script src="content/about.js"></script>
-<script src="content/team.js"></script>
-<script src="js/worldmap.js"></script>
-<script src="js/citations.js"></script>
-  <script src="js/calculators.js"></script>
-  <script>window.NCC_SEED = { modules: NCC.modules, quiz: NCC.quiz, algorithms: NCC.algorithms, references: NCC.references, about: NCC.about };</script>
-  <script src="js/firebase-config.js"></script>
-  <script src="js/content-sync.js"></script>
-  <script type="module" src="js/admin.js"></script>
+  <script>
+  /* The editor must always use the current files. An older offline copy of the app (service worker) can hand
+     stale starter content to this page, so: drop any service worker, reload once, then load every script
+     with a fresh URL that bypasses the browser cache. */
+  (function () {
+    var sw = navigator.serviceWorker;
+    if (sw && sw.controller && !sessionStorage.getItem("ncc.adminFresh")) {
+      sessionStorage.setItem("ncc.adminFresh", "1");
+      sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+        .then(function () { location.reload(); });
+      return;
+    }
+    var bust = "?fresh=" + Date.now();
+    var files = ["content/modules.js", "content/quiz.js", "content/algorithms.js", "content/references.js", "content/about.js",
+      "content/team.js", "js/worldmap.js", "js/citations.js", "js/calculators.js"];
+    function load(i) {
+      if (i === files.length) {
+        window.NCC_SEED = { modules: NCC.modules, quiz: NCC.quiz, algorithms: NCC.algorithms, references: NCC.references, about: NCC.about };
+        ["js/firebase-config.js", "js/content-sync.js"].reduce(function (p, f) {
+          return p.then(function () { return new Promise(function (ok) { var s = document.createElement("script"); s.src = f + bust; s.onload = s.onerror = ok; document.head.appendChild(s); }); });
+        }, Promise.resolve()).then(function () {
+          var m = document.createElement("script"); m.type = "module"; m.src = "js/admin.js" + bust; document.head.appendChild(m);
+        });
+        return;
+      }
+      var s = document.createElement("script"); s.src = files[i] + bust;
+      s.onload = function () { load(i + 1); };
+      s.onerror = function () { document.getElementById("adm").innerHTML = "<h1>Could not load " + files[i] + "</h1><p>Check your connection and reload.</p>"; };
+      document.head.appendChild(s);
+    }
+    load(0);
+  })();
+  </script>
 </body>
 </html>
