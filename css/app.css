@@ -322,3 +322,14 @@ footer.page-foot { margin-top: 2rem; font-size: .85em; color: var(--muted); text
   .list a { height: calc(100% - .6rem); }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+/* home-page visitor stats */
+.site-stats { margin-top: 2rem; text-align: center; color: var(--muted); font-size: .9em; }
+.site-stats:empty { display: none; }
+.stats-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem .6rem; }
+.stats-row span { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 999px; padding: .25rem .8rem; }
+.stats-row b { color: var(--ink); font-weight: 800; }
+.site-stats details { margin-top: .6rem; }
+.site-stats summary { cursor: pointer; color: var(--ink); }
+.site-stats details p { margin: .4rem auto 0; max-width: 44rem; }
+.site-stats + footer.page-foot { margin-top: 1rem; }

@@ -128,6 +128,7 @@
       <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="Search: nimodipine, ICP, reversal…" aria-label="Search"></form>
       <div class="callout draft" style="margin-top:1rem"><span class="tag">Educational use</span>
         This toolkit supports learning. It does not replace clinical judgement or your institution's protocols. Content marked Draft has not yet been faculty reviewed.</div>
+      <div class="site-stats" id="siteStats" aria-live="polite"></div>
       <footer class="page-foot"><a href="#/about">About, sources and disclaimer</a></footer>`;
   }
 
@@ -401,14 +402,20 @@
   function about() {
     const reviewed = M.filter((m) => m.status === "reviewed").length;
     return head("About", APP) + `
-      <p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness in India.</p>
+      <p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness, developed first for India and open to learners everywhere.</p>
       <h2>Review status</h2>
       <p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>
       <h2>Disclaimer</h2>
       <p>For education only. This toolkit does not provide medical advice, does not replace clinical judgement, and is not a substitute for institutional protocols or the full guidelines cited. Verify all drug doses against the current product information and your local formulary.</p>
       <h2>Privacy</h2>
       <p>The toolkit does not collect names, logins, email addresses or patient information. Quiz progress, answers, bookmarks, reading progress and text size are stored only in this browser on this device; clearing browser data removes them.</p>
-      <p>To understand how the toolkit is used, it records anonymous counts in Google Firebase: the number of times it is opened, which sections are viewed, and the device's time-zone setting (for example, Asia/Kolkata). No cookies or advertising identifiers are used, and the counts cannot be linked to you. As with any website, Google's servers receive your connection details to record the count.</p>
+      <p>Visits and use of the educational content are tracked anonymously to support outreach and engagement analysis:</p>
+      <ul>
+        <li>A visit counter in Google Firebase records how many times the toolkit is opened, which sections are viewed, and the device's time-zone setting.</li>
+        <li>The visitor's country is looked up once (via geojs.io) and added to a list of countries reached.</li>
+        <li>Google Analytics records anonymous usage (screens viewed, device type, approximate location), with Google signals and advertising features turned off.</li>
+      </ul>
+      <p>None of these collect names, emails or logins, and they cannot be linked to an individual learner. As with any website, these services receive the connection details (IP address) needed to deliver and count the visit.</p>
       <h2>Offline use</h2>
       <p>After the first visit, the toolkit works without an internet connection. To install it, choose <em>Add to Home screen</em> or <em>Install app</em> from the browser menu.</p>
       <h2>Credits</h2>
@@ -430,7 +437,7 @@
     let html, tab = "", after = null;
     if (readObs) { readObs.disconnect(); readObs = null; }
     switch (a) {
-      case undefined: html = home(); break;
+      case undefined: html = home(); after = () => { window.scrollTo(0, 0); showStats(); }; break;
       case "learn": html = learn(); tab = "learn"; break;
       case "module": html = moduleView(b); tab = "learn";
         after = () => {
@@ -458,6 +465,7 @@
     $("#backBtn").hidden = !a || (["learn", "quiz", "tools", "algo", "saved"].includes(a) && !b);
     const h1 = $("h1", view);
     document.title = (h1 && a ? h1.textContent + " · " : "") + APP;
+    NCC.pageview(document.title);
     if (after) after(); else if (!(a === "algo" && c)) window.scrollTo(0, 0);
     if (a === "algo" && c) { const n = $(".path-node", view); if (n) n.scrollIntoView({ block: "nearest" }); }
   }
@@ -536,11 +544,31 @@
       <h2 id="dlgT" style="margin-top:0">Before you start</h2>
       <p>The ${APP} is for <strong>education</strong>. It does not replace clinical judgement, senior advice, or your hospital's protocols.</p>
       <p>Verify every drug dose against current product information and your local formulary. Some content is still a <strong>draft</strong> awaiting faculty review and is labelled as such.</p>
-      <p class="muted">No personal or patient data is collected. Your progress stays on this device; only anonymous usage counts are recorded (see About).</p>
+      <p class="muted">Visits and use of the educational content are tracked anonymously (visit counts, country, Google Analytics) to support outreach and engagement analysis. No names, emails, logins or patient information are collected. Details are on the About page.</p>
       <div class="btn-row"><button class="btn" id="dlgOk">I understand</button></div></div>`;
     document.body.appendChild(wrap);
     $("#dlgOk", wrap).focus();
     $("#dlgOk", wrap).addEventListener("click", () => { store.set("disclaimer", true); wrap.remove(); });
+  }
+
+  /* ---------- home-page visitor stats ---------- */
+  function showStats() {
+    const el = $("#siteStats");
+    if (!el) return;
+    NCC.getStats().then((s) => {
+      if (!s || !el.isConnected) return;
+      let names = s.countries;
+      try { const dn = new Intl.DisplayNames(["en"], { type: "region" }); names = s.countries.map((c) => dn.of(c) || c); } catch (e) { /* ignore */ }
+      names = names.slice().sort();
+      const fmt = (n) => Number(n).toLocaleString("en-IN");
+      const bits = [];
+      if (s.visits) bits.push(`<span><b>${fmt(s.visits)}</b> visits</span>`);
+      if (names.length) bits.push(`<span title="${esc(names.join(", "))}"><b>${names.length}</b> ${names.length === 1 ? "country" : "countries"}</span>`);
+      if (s.updated) bits.push(`<span>Content updated ${esc(new Date(s.updated).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))}</span>`);
+      if (!bits.length) return;
+      el.innerHTML = `<div class="stats-row">${bits.join("")}</div>` +
+        (names.length ? `<details><summary>Countries reached</summary><p>${esc(names.join(" · "))}</p></details>` : "");
+    });
   }
 
   /* ---------- offline support ---------- */

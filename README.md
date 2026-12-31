@@ -1,4 +1,4 @@
-﻿# Neurocritical Care Educational Toolkit (India)
+# Neurocritical Care Educational Toolkit (India)
 
 An offline-capable web app (PWA) for residents and fellows, nurses and APPs, and consultants, built for Indian hospitals: low-end Android phones, patchy data, Indian lab units and Indian drug availability.
 
@@ -29,7 +29,7 @@ The **framework is code** (this repository). The **content lives in Firestore**:
 | `pathways` | step-through algorithms | editors |
 | `meta/content` | the **published version number** | editors |
 | `editors` | one document per editor; document ID = their Google email | Firebase console only |
-| `Stats/usage` | anonymous counters | the app (increment only) |
+| `Stats/usage` | anonymous counters (visits, time zones, section views, countries); publicly readable totals for the home-page footer | the app (increment / append only) |
 
 - **Editing:** open `admin.html`, sign in with Google (editors only), edit, then **Save**.
 - **Publishing:** saved edits reach phones only after an editor presses **Publish → Publish update to all phones**. This raises the version number. Each phone checks that number (one small request) when it opens, and downloads content only when it has gone up. Phones keep the last copy for offline use.

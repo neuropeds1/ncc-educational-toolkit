@@ -11,5 +11,5 @@ window.NCC_FIREBASE = {
   projectId: "ncc-educational-toolkit",
   storageBucket: "ncc-educational-toolkit.firebasestorage.app",
   messagingSenderId: "553342688062",
-  appId: "1:553342688062:web:fd1bad4c18355553636a6f"
+  appId: "1:553342688062:web:d6711f73bf4b35d3636a6f", measurementId: "G-G1FKEWEWWW"
 };
