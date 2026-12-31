@@ -75,10 +75,10 @@
   const byOrder = (a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.id).localeCompare(String(b.id));
   function shape(mods, qs, paths) {
     const modules = mods.filter((m) => !m.hidden).sort(byOrder).map((m) => ({
-      id: m.id, group: m.group || "Topics", title: m.title || m.id, short: m.short || "", audience: m.audience || [],
+      id: m.id, kind: m.kind === "case" ? "case" : "", group: m.group || "Topics", title: m.title || m.id, short: m.short || "", audience: m.audience || [],
       status: m.status === "reviewed" ? "reviewed" : "draft", reviewer: m.reviewer || null, reviewed: m.reviewed || null, updated: m.updated || "",
       related: { algo: (m.related && m.related.algo) || [], tools: (m.related && m.related.tools) || [], quiz: (m.related && m.related.quiz) || m.id },
-      sections: (m.sections || []).map((s) => ({ h: s.h || "", html: clean(s.html) })),
+      sections: (m.sections || []).map((s) => ({ h: s.h || "", html: clean(s.html), tab: ["hp", "progress", "rounds"].includes(s.tab) ? s.tab : "" })),
       refs: (m.refs || []).map((r) => ({ pmid: r.pmid ? String(r.pmid) : null, text: r.text || "" }))
     }));
     const quiz = qs.filter((q) => !q.hidden && Array.isArray(q.options) && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length)

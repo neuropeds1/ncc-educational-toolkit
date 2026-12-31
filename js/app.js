@@ -57,6 +57,15 @@
     return `<button class="bookmark ${on ? "on" : ""}" data-bm="${key}" aria-pressed="${on}">${on ? "★ Saved" : "☆ Save"}</button>`;
   }
   view.addEventListener("click", (e) => {
+    const ct = e.target.closest("[data-casetab]");
+    if (ct) {
+      const t = ct.dataset.casetab;
+      view.querySelectorAll(".case-tabs [data-casetab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.casetab === t)));
+      view.querySelectorAll(".case-panel").forEach((p) => (p.hidden = p.id !== "panel-" + t));
+      history.replaceState(null, "", location.hash.split("?")[0] + "?t=" + t);
+      const tabs = view.querySelector(".case-tabs"); if (tabs && tabs.getBoundingClientRect().top < 60) tabs.scrollIntoView();
+      return;
+    }
     const b = e.target.closest("[data-bm]");
     if (!b) return;
     const on = bm.toggle(b.dataset.bm);
@@ -204,6 +213,11 @@
     setDrawer(false);
   });
 
+  const CASE_TABS = [
+    { id: "hp", l: "Initial H&P", sub: "On admission" },
+    { id: "progress", l: "Progress note", sub: "Every day" },
+    { id: "rounds", l: "Rounds", sub: "Spoken summary" }
+  ];
   function moduleView(id) {
     const m = byId(M, id);
     if (!m) return notFound();
@@ -211,12 +225,26 @@
     const relLinks = [
       ...(rel.tools || []).map((t) => byId(C, t)).filter(Boolean).map((t) => `<a class="btn small secondary" href="#/tool/${t.id}">${esc(t.title)}</a>`),
       ...(rel.algo || []).map((a) => byId(A, a)).filter(Boolean).map((a) => `<a class="btn small secondary" href="#/algo/${a.id}">${esc(a.title)}</a>`),
-      rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
+      rel.quiz && Q.some((q) => q.topic === rel.quiz) ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
     ].join("");
+    const secHtml = (s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`;
+    let bodyHtml;
+    if (m.kind === "case") {
+      const { params } = parse();
+      const tabs = CASE_TABS.filter((t) => m.sections.some((s) => s.tab === t.id));
+      const sIdx = params.get("s") != null ? +params.get("s") : -1;
+      let active = (m.sections[sIdx] && m.sections[sIdx].tab) || params.get("t");
+      if (!tabs.some((t) => t.id === active)) active = tabs.length ? tabs[0].id : "";
+      bodyHtml = m.sections.map((s, i) => (s.tab ? "" : secHtml(s, i))).join("") +
+        (tabs.length ? `<div class="case-tabs" role="tablist" aria-label="Case stages">${tabs.map((t) => `<button type="button" role="tab" id="tab-${t.id}" data-casetab="${t.id}" aria-selected="${t.id === active}" aria-controls="panel-${t.id}"><b>${esc(t.l)}</b><small>${esc(t.sub)}</small></button>`).join("")}</div>
+          ${tabs.map((t, ti) => `<div class="case-panel" role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}" ${t.id === active ? "" : "hidden"}>${m.sections.map((s, i) => (s.tab === t.id ? secHtml(s, i) : "")).join("")}${tabs[ti + 1] ? `<div class="btn-row"><button type="button" class="btn small" data-casetab="${tabs[ti + 1].id}">Next: ${esc(tabs[ti + 1].l)} ›</button></div>` : ""}</div>`).join("")}` : "");
+    } else {
+      bodyHtml = `<details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
+      ${m.sections.map(secHtml).join("")}`;
+    }
     return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>${bmButton("module:" + m.id)}`) + `
       ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review.</div>` : ""}
-      <details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
-      ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
+      ${bodyHtml}
       ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}
       <h2>Sources</h2>
       <ol class="refs">${m.refs.map((r) => `<li>${cite(r.pmid, r.text)}</li>`).join("")}</ol>

@@ -94,7 +94,7 @@ async function save(coll, id, obj, msgEl) {
 function listModules() {
   adm.innerHTML = `<h1>Modules</h1><div class="btn-row"><button class="btn" id="new">New module</button></div>
     ${data.modules.length ? "" : `<p class="muted">No modules in Firestore yet. Use <strong>Publish → Import starter content</strong> once.</p>`}
-    <ul class="alist">${data.modules.map((m) => `<li><span class="t"><b>${esc(m.title)}</b><small class="muted">${esc(m.group || "Topics")} · ${esc(m.id)} · updated ${esc(m.updated || "")}</small></span>${chip(m)}<button class="btn small secondary" data-edit="${esc(m.id)}">Edit</button></li>`).join("")}</ul>`;
+    <ul class="alist">${data.modules.map((m) => `<li><span class="t"><b>${esc(m.title)}</b><small class="muted">${m.kind === "case" ? "Case · " : ""}${esc(m.group || "Topics")} · ${esc(m.id)} · updated ${esc(m.updated || "")}</small></span>${chip(m)}<button class="btn small secondary" data-edit="${esc(m.id)}">Edit</button></li>`).join("")}</ul>`;
   $("#new").onclick = () => editModule(null);
   adm.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editModule(data.modules.find((m) => m.id === b.dataset.edit))));
 }
@@ -109,7 +109,8 @@ const SNIPS = {
 };
 function sectionHtml(s, i) {
   return `<div class="sect" data-sec="${i}">
-    <div class="two"><div class="f"><label>Section heading</label><input type="text" class="sh" value="${esc(s.h)}"></div></div>
+    <div class="two"><div class="f"><label>Section heading</label><input type="text" class="sh" value="${esc(s.h)}"></div>
+      <div class="f stab-f"><label>Case tab (case presentations only)</label><select class="stab">${[["", "Above the tabs (intro)"], ["hp", "Initial H&P"], ["progress", "Progress note"], ["rounds", "Rounds"]].map(([v, l]) => `<option value="${v}" ${(s.tab || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
     <div class="snips">${Object.keys(SNIPS).map((k) => `<button type="button" class="btn small secondary" data-snip="${esc(k)}">+ ${esc(k)}</button>`).join("")}</div>
     <div class="split">
       <div class="f"><label>Content (HTML)</label><textarea class="sx" rows="14">${esc(s.html)}</textarea></div>
@@ -131,6 +132,7 @@ function editModule(m) {
       <div class="f"><label>Title</label><input type="text" id="mtitle" value="${esc(m.title)}"></div>
       <div class="f"><label>Menu group</label><input type="text" id="mgroup" list="glist" value="${esc(m.group || "")}"><datalist id="glist">${groups.map((g) => `<option value="${esc(g)}">`).join("")}</datalist></div>
       <div class="f"><label>Order (lower = earlier)</label><input type="number" id="morder" value="${esc(m.order ?? 0)}"></div>
+      <div class="f"><label>Type</label><select id="mkind"><option value="">Topic module</option><option value="case" ${m.kind === "case" ? "selected" : ""}>Case presentation (sections go in H&amp;P / Progress note / Rounds tabs)</option></select></div>
     </div>
     <div class="f"><label>One-line summary</label><input type="text" id="mshort" value="${esc(m.short)}"></div>
     <div class="f"><label>Audience (comma separated)</label><input type="text" id="maud" value="${esc((m.audience || []).join(", "))}"></div>
@@ -150,6 +152,7 @@ function editModule(m) {
     $("#secs").querySelectorAll(".sect").forEach((el) => {
       const i = +el.dataset.sec;
       $(".sh", el).oninput = (e) => (sections[i].h = e.target.value);
+      $(".stab", el).onchange = (e) => (sections[i].tab = e.target.value);
       $(".sx", el).oninput = (e) => { sections[i].html = e.target.value; $(".prev", el).innerHTML = clean(e.target.value); };
       el.querySelectorAll("[data-snip]").forEach((b) => (b.onclick = () => { const ta = $(".sx", el); const p = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, p) + SNIPS[b.dataset.snip] + ta.value.slice(p); ta.dispatchEvent(new Event("input")); }));
       el.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => { const j = i + +b.dataset.mv; if (j < 0 || j >= sections.length) return; [sections[i], sections[j]] = [sections[j], sections[i]]; drawSecs(); }));
@@ -178,10 +181,10 @@ function editModule(m) {
     if (!$("#mtitle").value.trim()) return (msg.innerHTML = `<span class="err">Title is required.</span>`);
     if (status === "reviewed" && (!reviewer || !reviewed)) return (msg.innerHTML = `<span class="err">"Faculty reviewed" needs a reviewer name and review date.</span>`);
     save("modules", id, {
-      title: $("#mtitle").value.trim(), short: $("#mshort").value.trim(), group: $("#mgroup").value.trim() || "Topics",
+      kind: $("#mkind").value, title: $("#mtitle").value.trim(), short: $("#mshort").value.trim(), group: $("#mgroup").value.trim() || "Topics",
       audience: list($("#maud").value), order: Number($("#morder").value) || 0, hidden: $("#mhidden").checked,
       status, reviewer: reviewer || null, reviewed: reviewed || null,
-      related: { tools: [...adm.querySelectorAll(".rtool:checked")].map((x) => x.value), algo: [...adm.querySelectorAll(".ralgo:checked")].map((x) => x.value), quiz: id },
+      related: { tools: [...adm.querySelectorAll(".rtool:checked")].map((x) => x.value), algo: [...adm.querySelectorAll(".ralgo:checked")].map((x) => x.value), quiz: rel.quiz || id },
       sections: sections.filter((s) => s.h || s.html), refs: refs.filter((r) => r.text)
     }, msg);
   };
