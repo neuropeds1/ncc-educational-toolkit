@@ -1,7 +1,7 @@
 /*
   CONTENT EDITOR for the Neurocritical Care Educational Toolkit.
   - Google sign-in; only people listed in the Firestore "editors" collection can save (enforced by security rules).
-  - Edits modules, questions and pathways stored in Firestore.
+  - Edits modules, questions, pathways, the reference library and the About page stored in Firestore.
   - Saving does NOT reach phones until an editor presses "Publish update to all phones".
   - Calculators are code and are not edited here.
 */
@@ -29,7 +29,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let me = null;
 let tab = "modules";
-const data = { modules: [], questions: [], pathways: [] };
+const data = { modules: [], questions: [], pathways: [], references: [], about: [] };
 
 /* ---------- sign-in ---------- */
 function signInView(msg) {
@@ -60,7 +60,7 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 async function loadAll() {
-  for (const c of ["modules", "questions", "pathways"]) {
+  for (const c of ["modules", "questions", "pathways", "references", "about"]) {
     const s = await getDocs(collection(db, c));
     data[c] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.id.localeCompare(b.id));
   }
@@ -71,7 +71,7 @@ $("#tabs").addEventListener("click", (e) => {
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
   show();
 });
-function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, publish: publishView })[tab](); window.scrollTo(0, 0); }
+function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, references: listRefs, about: listAbout, publish: publishView })[tab](); window.scrollTo(0, 0); }
 
 const chip = (o) => `${o.hidden ? `<span class="chip">Hidden</span>` : ""}<span class="chip ${o.status === "reviewed" ? "reviewed" : "draft"}">${o.status === "reviewed" ? "Reviewed" : "Draft"}</span>`;
 function twoTap(btn, label, fn) {
@@ -282,6 +282,134 @@ function editPathway(a) {
   if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "pathways", a.id)); await loadAll(); listPathways(); });
 }
 
+/* ================= REFERENCES ================= */
+const NCCX = window.NCC;
+async function pubmed(ids) {
+  const r = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&tool=ncc-toolkit&id=${ids.join(",")}`);
+  if (!r.ok) throw new Error("PubMed returned HTTP " + r.status);
+  const res = (await r.json()).result || {};
+  const out = {}; ids.forEach((id) => { const c = NCCX.citeFromSummary(res[id]); if (c) out[id] = c; });
+  return out;
+}
+const refLine = (r) => (r.cite && r.cite.title ? NCCX.ama(r.cite) : esc(r.text || "(no citation yet)"));
+function usedPmids() {
+  const ids = new Set();
+  data.modules.forEach((m) => (m.refs || []).forEach((r) => r.pmid && ids.add(String(r.pmid))));
+  data.questions.forEach((q) => q.pmid && ids.add(String(q.pmid)));
+  data.pathways.forEach((a) => a.pmid && ids.add(String(a.pmid)));
+  CALCS.forEach((c) => c.pmid && ids.add(String(c.pmid)));
+  return ids;
+}
+function listRefs() {
+  const cats = [...new Set(data.references.map((r) => r.category || "Other"))].sort();
+  const have = new Set(data.references.map((r) => String(r.pmid || "")));
+  const missing = [...usedPmids()].filter((p) => !have.has(p));
+  adm.innerHTML = `<h1>References</h1>
+    <p class="muted">The reference library shown on the References page, grouped by category. Citations are formatted in AMA style from PubMed; enter a PMID and press Look up.</p>
+    <div class="btn-row"><button class="btn" id="new">New reference</button></div>
+    ${missing.length ? `<div class="card"><p><strong>${missing.length} PMID(s)</strong> cited in modules, questions, pathways or tools are not in the library yet: ${missing.map(esc).join(", ")}</p>
+      <div class="btn-row"><button class="btn small" id="addMissing">Look up and add them (category "Uncategorised")</button></div><div id="mmsg"></div></div>` : ""}
+    ${data.references.length ? "" : `<p class="muted">No references in Firestore yet. Use <strong>Publish → Import starter references and About page</strong>.</p>`}
+    ${cats.map((c) => `<h2><span class="catdot" style="background:${NCCX.categoryColor(c)}"></span>${esc(c)}</h2><ul class="alist">${data.references.filter((r) => (r.category || "Other") === c).map((r) =>
+      `<li><span class="t">${refLine(r)}<small class="muted">${r.pmid ? "PMID " + esc(r.pmid) : "no PMID"} · order ${esc(r.order ?? "")}${r.hidden ? " · hidden" : ""}</small></span><button class="btn small secondary" data-edit="${esc(r.id)}">Edit</button></li>`).join("")}</ul>`).join("")}`;
+  $("#new").onclick = () => editRef(null);
+  adm.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editRef(data.references.find((r) => r.id === b.dataset.edit))));
+  const am = $("#addMissing");
+  if (am) am.onclick = async () => {
+    am.disabled = true; $("#mmsg").textContent = "Looking up on PubMed…";
+    try {
+      const found = await pubmed(missing);
+      const b = writeBatch(db);
+      missing.forEach((p, i) => b.set(doc(db, "references", p), plain({ pmid: p, category: "Uncategorised", order: i, hidden: false, cite: found[p] || null, text: "", url: "", note: "", updated: today(), updatedBy: me })));
+      await b.commit(); await loadAll(); listRefs();
+    } catch (e) { $("#mmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; am.disabled = false; }
+  };
+}
+function editRef(r) {
+  const isNew = !r;
+  r = r || { id: "", pmid: "", category: "", order: 0, hidden: false, cite: null, text: "", url: "", note: "" };
+  let cite = r.cite || null;
+  const cats = [...new Set(data.references.map((x) => x.category).filter(Boolean))].sort();
+  adm.innerHTML = `<p><a href="#" id="back">‹ All references</a></p><h1>${isNew ? "New reference" : "Edit reference"}</h1>
+    <div class="two">
+      <div class="f"><label>PMID (leave empty for a source that is not on PubMed)</label><div class="optrow" style="margin:0"><input type="text" id="rpmid" inputmode="numeric" value="${esc(r.pmid || "")}" ${isNew ? "" : "readonly"}><button type="button" class="btn small" id="look">Look up on PubMed</button></div></div>
+      <div class="f"><label>Category</label><input type="text" id="rcat" list="clist" value="${esc(r.category || "")}"><datalist id="clist">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
+      <div class="f"><label>Order within category (lower = earlier)</label><input type="number" id="rorder" value="${esc(r.order ?? 0)}"></div>
+      <div class="f"><label>Visibility</label><div class="checks"><label><input type="checkbox" id="rhidden" ${r.hidden ? "checked" : ""}> Hidden from the References page</label></div></div>
+    </div>
+    <div class="f"><label>Citation (AMA, from PubMed)</label><div class="prev" id="rprev">${cite ? NCCX.ama(cite) : `<span class="muted">Press Look up to fetch the citation.</span>`}</div></div>
+    <div class="f"><label>Citation text, only for sources without a PMID (laws, books, websites)</label><textarea class="prose" id="rtext">${esc(r.text || "")}</textarea></div>
+    <div class="two">
+      <div class="f"><label>Web link (https://…), optional</label><input type="text" id="rurl" value="${esc(r.url || "")}"></div>
+      <div class="f"><label>Short note shown under the citation, optional</label><input type="text" id="rnote" value="${esc(r.note || "")}"></div>
+    </div>
+    ${isNew ? `<div class="f"><label>ID for a source without a PMID (lowercase letters, numbers, hyphens)</label><input type="text" id="rid" placeholder="e.g. thoa-india"></div>` : ""}
+    <div class="sticky-save"><div class="btn-row"><button class="btn" id="save">Save reference</button>${isNew ? "" : `<button class="btn secondary" id="del">Delete reference</button>`}</div><div id="msg"></div></div>`;
+  const look = async () => {
+    const p = $("#rpmid").value.trim();
+    if (!/^\d{1,9}$/.test(p)) { $("#rprev").innerHTML = `<span class="err">Enter a numeric PMID.</span>`; return null; }
+    $("#rprev").textContent = "Looking up…";
+    try { const f = await pubmed([p]); cite = f[p] || null; $("#rprev").innerHTML = cite ? NCCX.ama(cite) : `<span class="err">PMID ${esc(p)} was not found on PubMed.</span>`; }
+    catch (e) { $("#rprev").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    return cite;
+  };
+  $("#look").onclick = look;
+  $("#back").onclick = (e) => { e.preventDefault(); listRefs(); };
+  $("#save").onclick = async () => {
+    const msg = $("#msg"), pmid = $("#rpmid").value.trim(), text = $("#rtext").value.trim(), url = $("#rurl").value.trim();
+    if (!$("#rcat").value.trim()) return (msg.innerHTML = `<span class="err">Category is required.</span>`);
+    if (url && !/^https:\/\//.test(url)) return (msg.innerHTML = `<span class="err">The web link must start with https://</span>`);
+    let id = r.id;
+    if (pmid) {
+      if (!/^\d{1,9}$/.test(pmid)) return (msg.innerHTML = `<span class="err">PMID must be numeric.</span>`);
+      if (!cite && !(await look())) return (msg.innerHTML = `<span class="err">Could not fetch the citation; check the PMID or try again.</span>`);
+      if (isNew) { id = pmid; if (data.references.some((x) => x.id === id)) return (msg.innerHTML = `<span class="err">PMID ${esc(pmid)} is already in the library.</span>`); }
+    } else {
+      if (!text) return (msg.innerHTML = `<span class="err">Enter a PMID, or citation text for a source without one.</span>`);
+      if (isNew) { id = ($("#rid").value || "").trim().toLowerCase(); if (!slug(id)) return (msg.innerHTML = `<span class="err">Give an ID of 2–40 lowercase letters, numbers or hyphens.</span>`); }
+      cite = null;
+    }
+    save("references", id, { pmid: pmid || null, category: $("#rcat").value.trim(), order: Number($("#rorder").value) || 0, hidden: $("#rhidden").checked, cite, text, url, note: $("#rnote").value.trim() }, msg);
+  };
+  if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "references", r.id)); await loadAll(); listRefs(); });
+}
+
+/* ================= ABOUT PAGE ================= */
+function listAbout() {
+  adm.innerHTML = `<h1>About page</h1>
+    <p class="muted">Sections of the About page, in order. The app adds the faculty-review count after the first section, and a link to References at the end.</p>
+    <div class="btn-row"><button class="btn" id="new">New section</button></div>
+    ${data.about.length ? "" : `<p class="muted">No About sections in Firestore yet. Use <strong>Publish → Import starter references and About page</strong>.</p>`}
+    <ul class="alist">${data.about.map((s) => `<li><span class="t"><b>${esc(s.h || "(no heading)")}</b><small class="muted">${esc(s.id)} · order ${esc(s.order ?? "")}${s.hidden ? " · hidden" : ""}</small></span><button class="btn small secondary" data-edit="${esc(s.id)}">Edit</button></li>`).join("")}</ul>`;
+  $("#new").onclick = () => editAbout(null);
+  adm.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editAbout(data.about.find((s) => s.id === b.dataset.edit))));
+}
+function editAbout(s) {
+  const isNew = !s;
+  s = s || { id: "", h: "", html: "<p>...</p>", order: data.about.length, hidden: false };
+  adm.innerHTML = `<p><a href="#" id="back">‹ About page</a></p><h1>${isNew ? "New section" : esc(s.h)}</h1>
+    <div class="two">
+      <div class="f"><label>ID (cannot change later)</label><input type="text" id="aid" value="${esc(s.id)}" ${isNew ? "" : "readonly"} placeholder="e.g. team"></div>
+      <div class="f"><label>Heading</label><input type="text" id="ah" value="${esc(s.h)}"></div>
+      <div class="f"><label>Order (lower = earlier)</label><input type="number" id="aorder" value="${esc(s.order ?? 0)}"></div>
+      <div class="f"><label>Visibility</label><div class="checks"><label><input type="checkbox" id="ahidden" ${s.hidden ? "checked" : ""}> Hidden</label></div></div>
+    </div>
+    <div class="split">
+      <div class="f"><label>Content (HTML)</label><textarea id="ahtml" rows="16">${esc(s.html)}</textarea></div>
+      <div><label>Preview</label><div class="prev" id="aprev">${clean(s.html)}</div></div>
+    </div>
+    <div class="sticky-save"><div class="btn-row"><button class="btn" id="save">Save section</button>${isNew ? "" : `<button class="btn secondary" id="del">Delete section</button>`}</div><div id="msg"></div></div>`;
+  $("#ahtml").oninput = (e) => ($("#aprev").innerHTML = clean(e.target.value));
+  $("#back").onclick = (e) => { e.preventDefault(); listAbout(); };
+  $("#save").onclick = () => {
+    const id = $("#aid").value.trim().toLowerCase(), msg = $("#msg");
+    if (!slug(id)) return (msg.innerHTML = `<span class="err">ID must be 2–40 lowercase letters, numbers or hyphens.</span>`);
+    if (isNew && data.about.some((x) => x.id === id)) return (msg.innerHTML = `<span class="err">That ID already exists.</span>`);
+    save("about", id, { h: $("#ah").value.trim(), html: $("#ahtml").value, order: Number($("#aorder").value) || 0, hidden: $("#ahidden").checked }, msg);
+  };
+  if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "about", s.id)); await loadAll(); listAbout(); });
+}
+
 /* ================= PUBLISH ================= */
 async function publishView() {
   let meta = null;
@@ -292,7 +420,10 @@ async function publishView() {
       <p>Saving an item updates Firestore straight away, but phones only download content when the published version number goes up. Press this when a batch of edits is ready.</p>
       <div class="btn-row"><button class="btn" id="pub">Publish update to all phones</button></div><div id="pmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Firestore contents</h2>
-      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways</p></div>
+      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways · ${data.references.length} references · ${data.about.length} About sections</p></div>
+    <div class="card"><h2 style="margin-top:0">Import starter references and About page</h2>
+      <p>Copies the ${SEED.references.length} bundled references (with AMA citations and categories) and ${SEED.about.length} About-page sections into Firestore. Modules, questions and pathways are not touched. Items with the same ID are overwritten.</p>
+      <div class="btn-row"><button class="btn secondary" id="impRefs">Import starter references and About page</button></div><div id="rmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Import starter content</h2>
       <p>Copies the ${SEED.modules.length} modules, ${SEED.quiz.length} questions and ${SEED.algorithms.length} pathways bundled with the website into Firestore. Use this once, when Firestore is empty. Items with the same ID are overwritten.</p>
       <div class="btn-row"><button class="btn secondary" id="imp">Import starter content</button></div><div id="imsg"></div></div>`;
@@ -300,6 +431,15 @@ async function publishView() {
     try { await setDoc(doc(db, "meta", "content"), { version: increment(1), updated: serverTimestamp(), by: me }, { merge: true }); publishView(); }
     catch (e) { $("#pmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   };
+  twoTap($("#impRefs"), data.references.length || data.about.length ? "Already has some. Tap again to overwrite matching IDs" : "Tap again to import", async () => {
+    try {
+      const b = writeBatch(db), stamp = { updated: today(), updatedBy: me };
+      SEED.references.forEach((r) => { const { id, ...rest } = r; b.set(doc(db, "references", id), plain({ text: "", url: "", note: "", cite: null, ...rest, hidden: false, ...stamp })); });
+      SEED.about.forEach((s) => { const { id, ...rest } = s; b.set(doc(db, "about", id), plain({ ...rest, hidden: false, ...stamp })); });
+      await b.commit(); await loadAll();
+      $("#rmsg").innerHTML = `<span class="okmsg">Imported. Now press "Publish update to all phones".</span>`;
+    } catch (e) { $("#rmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  });
   twoTap($("#imp"), data.modules.length ? "Firestore already has content. Tap again to overwrite matching IDs" : "Tap again to import", async () => {
     try {
       const b = writeBatch(db), stamp = { updated: today(), updatedBy: me };

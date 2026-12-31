@@ -2,10 +2,10 @@ rules_version = '2';
 // Neurocritical Care Educational Toolkit: Firestore security rules.
 // Paste into Firebase console > Firestore Database > Rules, then Publish.
 //
-//  modules / questions / pathways / meta : anyone can READ (the public toolkit); only editors can WRITE.
+//  modules / questions / pathways / references / about / meta : anyone can READ (the public toolkit); only editors can WRITE.
 //  editors/{email}                        : the list of editors. Add people in the Firebase console only.
 //                                           A signed-in person can check only their own entry.
-//  Stats/usage                            : anonymous counters; the app can only add to them; nobody can read from the web.
+//  Stats/usage                            : anonymous counters; the app can only add to them; totals are public (home-page footer).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -19,6 +19,8 @@ service cloud.firestore {
     match /questions/{id} { allow read: if true; allow write: if isEditor(); }
     match /pathways/{id}  { allow read: if true; allow write: if isEditor(); }
     match /meta/{id}      { allow read: if true; allow write: if isEditor(); }
+    match /references/{id} { allow read: if true; allow write: if isEditor(); }
+    match /about/{id}     { allow read: if true; allow write: if isEditor(); }
 
     match /editors/{email} {
       allow read: if request.auth != null && request.auth.token.email.lower() == email;

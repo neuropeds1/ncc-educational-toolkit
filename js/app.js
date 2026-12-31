@@ -1,4 +1,4 @@
-﻿/* Neurocritical Care Educational Toolkit: app shell. No framework, no build step. */
+/* Neurocritical Care Educational Toolkit: app shell. No framework, no build step. */
 (function () {
   "use strict";
   const APP = "Neurocritical Care Educational Toolkit";
@@ -15,7 +15,8 @@
     path: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5h4a4 4 0 0 1 4 4v1M16 14v1a4 4 0 0 1-4 4H8"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     home: '<path d="M4 11 12 4l8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    refs: '<path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>'
   };
   const icon = (k) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   document.querySelectorAll(".bottomnav a[data-ico]").forEach((a) => a.insertAdjacentHTML("afterbegin", icon(a.dataset.ico)));
@@ -63,7 +64,8 @@
   });
 
   const statusChip = (s) => s === "reviewed" ? `<span class="chip reviewed">Faculty reviewed</span>` : `<span class="chip draft">Draft: pending review</span>`;
-  const pmidLink = (p) => p ? `<a class="pmid" href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">PMID: ${p}</a>` : "";
+  // Full AMA reference from the library (js/citations.js), with the PMID linked to PubMed.
+  const cite = (p, text) => (p || text ? NCC.citeHtml(p, text) : "");
   const head = (title, sub, extra) => `<div class="pagehead"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}${extra || ""}</div>`;
   const row = (href, ico, title, sub) => `<li><a href="${href}"><span class="ico">${icon(ico)}</span><span class="txt">${esc(title)}<span class="sub">${esc(sub)}</span></span></a></li>`;
 
@@ -152,7 +154,7 @@
     html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
     html += sec("Bedside tools", C.map((c) => link(`#/tool/${c.id}`, "calc", c.title)).join(""), isOpen("Bedside tools", false));
     html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
-    html += sec("More", link("#/saved", "star", "Saved") + link("#/about", "info", "About"), isOpen("More", true));
+    html += sec("More", link("#/saved", "star", "Saved") + link("#/refs", "refs", "References") + link("#/about", "info", "About"), isOpen("More", true));
     $("#sideMenu").innerHTML = html;
     markMenu();
   }
@@ -202,7 +204,8 @@
       ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
       ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}
       <h2>Sources</h2>
-      <ol class="refs">${m.refs.map((r) => `<li>${esc(r.text)} ${pmidLink(r.pmid)}</li>`).join("")}</ol>
+      <ol class="refs">${m.refs.map((r) => `<li>${cite(r.pmid, r.text)}</li>`).join("")}</ol>
+      <p><a href="#/refs">All references by category ›</a></p>
       <footer class="page-foot">Last updated ${esc(m.updated)}${m.reviewer ? ` · Reviewed by ${esc(m.reviewer)} on ${esc(m.reviewed)}` : ""}</footer>`;
   }
   let readObs = null;
@@ -281,7 +284,7 @@
       else if (bi === i) b.classList.add("wrong");
     });
     $("#explain").innerHTML = `<div class="callout ${ok ? "pearl" : "warn"} explain"><span class="tag">${ok ? "Correct" : "Not quite"}</span>
-      <p>${esc(q.explain)}</p>${q.pmid ? `<p class="refs">${pmidLink(q.pmid)}</p>` : ""}
+      <p>${esc(q.explain)}</p>${q.pmid ? `<p class="refs">Source: ${cite(q.pmid)}</p>` : ""}
       <p><a href="#/module/${q.topic}">Read the module</a></p></div>
       <div class="btn-row"><button class="btn" id="nextQ">${s.i + 1 < s.ids.length ? "Next question" : "See score"}</button></div>`;
     $("#nextQ").focus();
@@ -314,7 +317,7 @@
       <form class="card" id="calcForm" onsubmit="return false">${fieldHtml}</form>
       <div id="calcOut" aria-live="polite"></div>
       <div class="btn-row"><button class="btn small secondary" id="calcReset">Clear</button>${mod ? `<a class="btn small secondary" href="#/module/${mod.id}">Module: ${esc(mod.title)}</a>` : ""}</div>
-      ${c.pmid ? `<p class="refs">Source: ${pmidLink(c.pmid)}</p>` : ""}`;
+      ${c.pmid ? `<p class="refs">Source: ${cite(c.pmid)}</p>` : ""}`;
   }
   function recalc(c) {
     let out;
@@ -341,7 +344,7 @@
         ${opts ? `<div class="path-opts">${opts}</div>` : `<p class="muted"><strong>End of pathway.</strong></p>`}
       </div>
       <div class="btn-row">${path.length > 1 ? `<a class="btn small secondary" href="#/algo/${a.id}">Restart</a>` : ""}<a class="btn small secondary" href="#/module/${a.module}">Read the module</a></div>
-      ${a.pmid ? `<p class="refs">Based on ${pmidLink(a.pmid)}</p>` : ""}`;
+      ${a.pmid ? `<p class="refs">Based on: ${cite(a.pmid)}</p>` : ""}`;
   }
 
   /* ---------- saved ---------- */
@@ -398,29 +401,32 @@
       <div id="searchResults" style="margin-top:1rem">${searchResults(q)}</div>`;
   }
 
-  /* ---------- about ---------- */
+  /* ---------- about (sections live in Firestore "about"; review count and notice button are added here) ---------- */
   function about() {
     const reviewed = M.filter((m) => m.status === "reviewed").length;
-    return head("About", APP) + `
-      <p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness, developed first for India and open to learners everywhere.</p>
-      <h2>Review status</h2>
-      <p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>
-      <h2>Disclaimer</h2>
-      <p>For education only. This toolkit does not provide medical advice, does not replace clinical judgement, and is not a substitute for institutional protocols or the full guidelines cited. Verify all drug doses against the current product information and your local formulary.</p>
-      <h2>Privacy</h2>
-      <p>The toolkit does not collect names, logins, email addresses or patient information. Quiz progress, answers, bookmarks, reading progress and text size are stored only in this browser on this device; clearing browser data removes them.</p>
-      <p>Visits and use of the educational content are tracked anonymously to support outreach and engagement analysis:</p>
-      <ul>
-        <li>A visit counter in Google Firebase records how many times the toolkit is opened, which sections are viewed, and the device's time-zone setting.</li>
-        <li>The visitor's country is looked up once (via geojs.io) and added to a list of countries reached.</li>
-        <li>Google Analytics records anonymous usage (screens viewed, device type, approximate location), with Google signals and advertising features turned off.</li>
-      </ul>
-      <p>None of these collect names, emails or logins, and they cannot be linked to an individual learner. As with any website, these services receive the connection details (IP address) needed to deliver and count the visit.</p>
-      <h2>Offline use</h2>
-      <p>After the first visit, the toolkit works without an internet connection. To install it, choose <em>Add to Home screen</em> or <em>Install app</em> from the browser menu.</p>
-      <h2>Credits</h2>
-      <p class="muted">Typeface: Mukta by Ek Type, SIL Open Font License 1.1.</p>
+    const secs = NCC.about || [];
+    const status = `<h2>Review status</h2><p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>`;
+    return head("About", APP) + secs.map((s, i) => `${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${s.html}${i === 0 ? status : ""}`).join("") + (secs.length ? "" : status) + `
+      <h2>References</h2><p>Every source cited in the toolkit, in AMA style and grouped by topic: <a href="#/refs">References</a>.</p>
       <div class="btn-row"><button class="btn small secondary" id="showDisclaimer">Show the first-launch notice</button></div>`;
+  }
+
+  /* ---------- references library, grouped by category (like the EVD toolkit) ---------- */
+  function refsPage(q) {
+    const R = NCC.references || [];
+    const cats = [...new Set(R.map((r) => r.category || "Other"))];
+    const needle = (q || "").trim().toLowerCase();
+    const textOf = (r) => strip(r.pmid ? NCC.ama(NCC.citeFor(r.pmid) || {}) + " " + r.pmid : "") + " " + (r.text || "");
+    const body = cats.map((c) => {
+      const items = R.filter((r) => (r.category || "Other") === c && (!needle || textOf(r).toLowerCase().includes(needle) || c.toLowerCase().includes(needle)));
+      if (!items.length) return "";
+      return `<details class="refcat" ${needle ? "open" : ""} style="--cat:${NCC.categoryColor(c)}"><summary><span>${esc(c)}</span><b>${items.length}</b></summary>
+        <ol class="refs">${items.map((r) => `<li>${cite(r.pmid, r.text)}${r.url ? ` <a class="pmid" href="${esc(r.url)}" target="_blank" rel="noopener">Link</a>` : ""}${r.note ? `<br><small class="muted">${esc(r.note)}</small>` : ""}</li>`).join("")}</ol></details>`;
+    }).join("");
+    return head("References", `${R.length} sources supporting the toolkit, grouped by topic`) + `
+      <form id="refsForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Filter: author, trial, journal, year…" aria-label="Filter references"></form>
+      <div id="refsList" style="margin-top:1rem">${body || `<p class="muted">No references match.</p>`}</div>
+      <p class="muted" style="margin-top:1rem">Citations follow AMA style. Each PMID opens the PubMed record.</p>`;
   }
   function notFound() { return head("Not found") + `<p><a href="#/">Go home</a></p>`; }
 
@@ -456,6 +462,7 @@
         after = () => { const i = $("#searchForm input", view); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ignore */ } } };
         break;
       case "about": html = about(); break;
+      case "refs": html = refsPage(params.get("q")); break;
       default: html = notFound();
     }
     view.innerHTML = html;
@@ -466,6 +473,7 @@
     const h1 = $("h1", view);
     document.title = (h1 && a ? h1.textContent + " · " : "") + APP;
     NCC.pageview(document.title);
+    NCC.fillCites(view);
     if (after) after(); else if (!(a === "algo" && c)) window.scrollTo(0, 0);
     if (a === "algo" && c) { const n = $(".path-node", view); if (n) n.scrollIntoView({ block: "nearest" }); }
   }
@@ -503,6 +511,7 @@
     recalc(c);
   });
   view.addEventListener("submit", (e) => {
+    if (e.target.id === "refsForm") { e.preventDefault(); return; }
     if (e.target.id === "homeSearch" || e.target.id === "searchForm") {
       e.preventDefault();
       location.hash = "#/search?q=" + encodeURIComponent(new FormData(e.target).get("q"));
@@ -510,6 +519,17 @@
   });
   let searchTimer;
   view.addEventListener("keyup", (e) => {
+    if (e.target.closest("#refsForm")) {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const q = e.target.value;
+        history.replaceState(null, "", "#/refs" + (q ? "?q=" + encodeURIComponent(q) : ""));
+        const tmp = document.createElement("div"); tmp.innerHTML = refsPage(q);
+        $("#refsList").replaceWith($("#refsList", tmp));
+        NCC.fillCites(view);
+      }, 200);
+      return;
+    }
     if (e.target.closest("#searchForm")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {

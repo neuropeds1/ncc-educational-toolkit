@@ -1,5 +1,5 @@
 /*
-  CONTENT SYNC: Firestore is the source of truth for modules, questions and pathways.
+  CONTENT SYNC: Firestore is the source of truth for modules, questions, pathways, references and the About page.
   --------------------------------------------------------------------------------
   - On load, use the copy saved on this device (if any) in place of the bundled content/*.js.
   - When online, read ONE document (meta/content). Only if its version number is newer,
@@ -94,10 +94,28 @@
     });
     return { modules, quiz, algorithms };
   }
+  const str = (v) => (v == null ? "" : String(v));
+  function shapeRefs(list) {
+    return list.filter((r) => !r.hidden && (r.pmid || r.text)).sort(byOrder).map((r) => {
+      const c = r.cite || null;
+      return {
+        id: r.id, pmid: r.pmid ? str(r.pmid).replace(/\D/g, "") || null : null, category: str(r.category) || "Other", order: r.order ?? 999,
+        text: str(r.text), note: str(r.note), url: /^https:\/\//.test(str(r.url)) ? str(r.url) : "",
+        cite: c && c.title ? { authors: (c.authors || []).map(str), title: str(c.title), journal: str(c.journal), year: str(c.year), volume: str(c.volume), issue: str(c.issue), pages: str(c.pages), doi: str(c.doi) } : null
+      };
+    });
+  }
+  function shapeAbout(list) {
+    return list.filter((s) => !s.hidden).sort(byOrder).map((s) => ({ id: s.id, h: str(s.h), html: clean(s.html) }));
+  }
+  // References and About are optional: if they are missing or not readable yet, keep the bundled copies.
+  const optional = (coll) => listDocs(coll).catch(() => null);
 
   function apply(c) {
     if (!c || !c.modules || !c.modules.length) return false;
     NCC.modules = c.modules; NCC.quiz = c.quiz || []; NCC.algorithms = c.algorithms || [];
+    if (c.references && c.references.length) NCC.references = c.references;
+    if (c.about && c.about.length) NCC.about = c.about;
     NCC.contentVersion = c.version || 0;
     return true;
   }
@@ -114,8 +132,10 @@
       const meta = await getDoc("meta/content");
       const v = meta && Number(meta.version);
       if (!v || v <= NCC.contentVersion) return;
-      const [mods, qs, paths] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways")]);
+      const [mods, qs, paths, refs, ab] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways"), optional("references"), optional("about")]);
       const c = shape(mods, qs, paths);
+      if (refs && refs.length) c.references = shapeRefs(refs);
+      if (ab && ab.length) c.about = shapeAbout(ab);
       c.version = v;
       if (!apply(c)) return;
       NCC.contentSource = "firestore";
