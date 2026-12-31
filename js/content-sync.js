@@ -108,7 +108,14 @@
   function shapeAbout(list) {
     return list.filter((s) => !s.hidden).sort(byOrder).map((s) => ({ id: s.id, h: str(s.h), html: clean(s.html) }));
   }
-  // References and About are optional: if they are missing or not readable yet, keep the bundled copies.
+  function shapeTeam(list) {
+    const num = (v) => (v === "" || v == null || !isFinite(Number(v)) ? null : Number(v));
+    return list.filter((p) => !p.hidden && p.name).sort(byOrder).map((p) => ({
+      id: p.id, name: str(p.name), credentials: str(p.credentials), role: str(p.role), affiliation: str(p.affiliation),
+      city: str(p.city), country: str(p.country), lat: num(p.lat), lng: num(p.lng)
+    }));
+  }
+  // References, About and the team are optional: if they are missing or not readable yet, keep the bundled copies.
   const optional = (coll) => listDocs(coll).catch(() => null);
 
   function apply(c) {
@@ -116,6 +123,7 @@
     NCC.modules = c.modules; NCC.quiz = c.quiz || []; NCC.algorithms = c.algorithms || [];
     if (c.references && c.references.length) NCC.references = c.references;
     if (c.about && c.about.length) NCC.about = c.about;
+    if (c.team) NCC.team = c.team;
     NCC.contentVersion = c.version || 0;
     return true;
   }
@@ -132,10 +140,11 @@
       const meta = await getDoc("meta/content");
       const v = meta && Number(meta.version);
       if (!v || v <= NCC.contentVersion) return;
-      const [mods, qs, paths, refs, ab] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways"), optional("references"), optional("about")]);
+      const [mods, qs, paths, refs, ab, team] = await Promise.all([listDocs("modules"), listDocs("questions"), listDocs("pathways"), optional("references"), optional("about"), optional("contributors")]);
       const c = shape(mods, qs, paths);
       if (refs && refs.length) c.references = shapeRefs(refs);
       if (ab && ab.length) c.about = shapeAbout(ab);
+      if (team) c.team = shapeTeam(team);
       c.version = v;
       if (!apply(c)) return;
       NCC.contentSource = "firestore";

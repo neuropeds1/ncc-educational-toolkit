@@ -115,7 +115,7 @@
       </div>
 
       <h2 class="hub-h">Start here</h2>
-      <p class="hub-sub">Core topics, each with India-specific notes</p>
+      <p class="hub-sub">Core topics in neurocritical care</p>
       <ul class="list">${M.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>
 
       <h2 class="hub-h">Bedside tools</h2>
@@ -136,7 +136,7 @@
 
   const groups = () => [...new Set(M.map((m) => m.group || "Topics"))];
   function learn() {
-    return head("Learn", "Short topic modules with India-specific notes") + groups().map((g) =>
+    return head("Learn", "Short topic modules") + groups().map((g) =>
       `<div class="section-label">${esc(g)}</div><ul class="list">${M.filter((m) => (m.group || "Topics") === g).map((m) => {
         const r = readOf(m.id).length;
         return row(`#/module/${m.id}`, "book", m.title, m.short + (r ? ` · ${r}/${m.sections.length} sections read` : ""));
@@ -199,7 +199,7 @@
       rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
     ].join("");
     return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>${bmButton("module:" + m.id)}`) + `
-      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review. Statements marked VERIFY need confirmation for Indian practice.</div>` : ""}
+      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review. Statements marked VERIFY need confirmation for local practice.</div>` : ""}
       <details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
       ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
       ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}
@@ -406,9 +406,33 @@
     const reviewed = M.filter((m) => m.status === "reviewed").length;
     const secs = NCC.about || [];
     const status = `<h2>Review status</h2><p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>`;
-    return head("About", APP) + secs.map((s, i) => `${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${s.html}${i === 0 ? status : ""}`).join("") + (secs.length ? "" : status) + `
+    const status2 = status + teamBlock();
+    return head("About", APP) + secs.map((s, i) => `${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${s.html}${i === 0 ? status2 : ""}`).join("") + (secs.length ? "" : status2) + `
       <h2>References</h2><p>Every source cited in the toolkit, in AMA style and grouped by topic: <a href="#/refs">References</a>.</p>
       <div class="btn-row"><button class="btn small secondary" id="showDisclaimer">Show the first-launch notice</button></div>`;
+  }
+
+  /* ---------- content team + world map (Firestore "contributors") ---------- */
+  function worldMap(people, cls) {
+    const pin = (p) => [((p.lng + 180) / 360) * 1000, ((90 - p.lat) / 180) * 500];
+    const places = new Map();
+    people.filter((p) => isFinite(p.lat) && isFinite(p.lng) && (p.lat || p.lng)).forEach((p) => {
+      const k = p.lat.toFixed(1) + "," + p.lng.toFixed(1);
+      if (!places.has(k)) places.set(k, { lat: p.lat, lng: p.lng, where: [p.city, p.country].filter(Boolean).join(", "), names: [] });
+      places.get(k).names.push(p.name);
+    });
+    const dots = [...places.values()].map((pl) => { const [x, y] = pin(pl); return `<g class="pin"><title>${esc(pl.where)}: ${esc(pl.names.join(", "))}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="halo"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6"/></g>`; }).join("");
+    return `<svg class="${cls || "worldmap"}" viewBox="0 20 1000 400" role="img" aria-label="World map showing where the content team is based"><path d="${NCC.WORLD_PATH || ""}" class="land"/>${dots}</svg>`;
+  }
+  function teamBlock() {
+    const T = NCC.team || [];
+    if (!T.length) return "";
+    const places = [...new Set(T.map((p) => p.country).filter(Boolean))];
+    return `<h2>Content team</h2>
+      <p class="muted">${T.length} contributor${T.length === 1 ? "" : "s"}${places.length ? " in " + places.length + (places.length === 1 ? " country" : " countries") : ""}</p>
+      <div class="card map-card">${worldMap(T)}</div>
+      <ul class="team">${T.map((p) => `<li><b>${esc(p.name)}${p.credentials ? ", " + esc(p.credentials) : ""}</b>${p.role ? `<span class="chip">${esc(p.role)}</span>` : ""}
+        ${p.affiliation ? `<span>${esc(p.affiliation)}</span>` : ""}${p.city || p.country ? `<small class="muted">${esc([p.city, p.country].filter(Boolean).join(", "))}</small>` : ""}</li>`).join("")}</ul>`;
   }
 
   /* ---------- references library, grouped by category (like the EVD toolkit) ---------- */

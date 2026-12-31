@@ -1,6 +1,6 @@
-# Neurocritical Care Educational Toolkit (India)
+# Neurocritical Care Educational Toolkit
 
-An offline-capable web app (PWA) for residents and fellows, nurses and APPs, and consultants, built for Indian hospitals: low-end Android phones, patchy data, Indian lab units and Indian drug availability.
+An offline-capable web app (PWA) for residents and fellows, nurses and APPs, and consultants, built for low-resource settings: low-end Android phones, patchy data, local lab units and drug availability.
 
 **Version 0.3.0. All clinical content is DRAFT pending faculty review.**
 

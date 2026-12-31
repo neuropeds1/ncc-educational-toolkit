@@ -29,7 +29,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let me = null;
 let tab = "modules";
-const data = { modules: [], questions: [], pathways: [], references: [], about: [] };
+const data = { modules: [], questions: [], pathways: [], references: [], about: [], contributors: [] };
 
 /* ---------- sign-in ---------- */
 function signInView(msg) {
@@ -60,7 +60,7 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 async function loadAll() {
-  for (const c of ["modules", "questions", "pathways", "references", "about"]) {
+  for (const c of ["modules", "questions", "pathways", "references", "about", "contributors"]) {
     const s = await getDocs(collection(db, c));
     data[c] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.id.localeCompare(b.id));
   }
@@ -71,7 +71,7 @@ $("#tabs").addEventListener("click", (e) => {
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
   show();
 });
-function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, references: listRefs, about: listAbout, publish: publishView })[tab](); window.scrollTo(0, 0); }
+function show() { ({ modules: listModules, questions: listQuestions, pathways: listPathways, references: listRefs, about: listAbout, team: listTeam, publish: publishView })[tab](); window.scrollTo(0, 0); }
 
 const chip = (o) => `${o.hidden ? `<span class="chip">Hidden</span>` : ""}<span class="chip ${o.status === "reviewed" ? "reviewed" : "draft"}">${o.status === "reviewed" ? "Reviewed" : "Draft"}</span>`;
 function twoTap(btn, label, fn) {
@@ -410,8 +410,71 @@ function editAbout(s) {
   if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "about", s.id)); await loadAll(); listAbout(); });
 }
 
-/* ================= PUBLISH ================= */
-async function publishView() {
+/* ================= CONTENT TEAM ================= */
+function miniMap(people) {
+  const dots = people.filter((p) => p.lat != null && p.lng != null && !p.hidden).map((p) => `<circle cx="${(((+p.lng + 180) / 360) * 1000).toFixed(1)}" cy="${(((90 - +p.lat) / 180) * 500).toFixed(1)}" r="7" fill="#d9480f" stroke="#fff" stroke-width="2"><title>${esc(p.name)}</title></circle>`).join("");
+  return `<svg viewBox="0 20 1000 400" style="width:100%;background:#eef1fb;border-radius:12px"><path d="${NCCX.WORLD_PATH || ""}" fill="#c9cde6"/>${dots}</svg>`;
+}
+function listTeam() {
+  adm.innerHTML = `<h1>Content team</h1>
+    <p class="muted">Contributors shown on the About page, with a world map of where they are based. Names and affiliations are public.</p>
+    <div class="btn-row"><button class="btn" id="new">Add person</button></div>
+    ${data.contributors.length ? miniMap(data.contributors) : `<p class="muted">No one added yet.</p>`}
+    <ul class="alist">${data.contributors.map((p) => `<li><span class="t"><b>${esc(p.name)}${p.credentials ? ", " + esc(p.credentials) : ""}</b><small class="muted">${esc([p.role, p.affiliation, p.city, p.country].filter(Boolean).join(" · "))}${p.hidden ? " · hidden" : ""}${p.lat == null ? " · not on map" : ""}</small></span><button class="btn small secondary" data-edit="${esc(p.id)}">Edit</button></li>`).join("")}</ul>`;
+  $("#new").onclick = () => editPerson(null);
+  adm.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editPerson(data.contributors.find((p) => p.id === b.dataset.edit))));
+}
+function editPerson(p) {
+  const isNew = !p;
+  p = p || { name: "", credentials: "", role: "", affiliation: "", city: "", country: "", lat: null, lng: null, order: data.contributors.length, hidden: false };
+  const roles = [...new Set(["Content lead", "Author", "Faculty reviewer", "Editor", ...data.contributors.map((x) => x.role).filter(Boolean)])];
+  adm.innerHTML = `<p><a href="#" id="back">‹ Content team</a></p><h1>${isNew ? "Add person" : esc(p.name)}</h1>
+    <div class="two">
+      <div class="f"><label>Full name</label><input type="text" id="tname" value="${esc(p.name)}"></div>
+      <div class="f"><label>Credentials (e.g. MD, DM)</label><input type="text" id="tcred" value="${esc(p.credentials)}"></div>
+      <div class="f"><label>Role</label><input type="text" id="trole" list="rlist" value="${esc(p.role)}"><datalist id="rlist">${roles.map((r) => `<option value="${esc(r)}">`).join("")}</datalist></div>
+      <div class="f"><label>Order (lower = earlier)</label><input type="number" id="torder" value="${esc(p.order ?? 0)}"></div>
+    </div>
+    <div class="f"><label>Affiliation (department, institution)</label><input type="text" id="taff" value="${esc(p.affiliation)}"></div>
+    <div class="two">
+      <div class="f"><label>City</label><input type="text" id="tcity" value="${esc(p.city)}"></div>
+      <div class="f"><label>Country</label><input type="text" id="tcountry" value="${esc(p.country)}"></div>
+      <div class="f"><label>Latitude</label><input type="number" step="any" id="tlat" value="${esc(p.lat ?? "")}"></div>
+      <div class="f"><label>Longitude</label><input type="number" step="any" id="tlng" value="${esc(p.lng ?? "")}"></div>
+    </div>
+    <div class="btn-row"><button type="button" class="btn small" id="geo">Find on map from city and country</button><span id="gmsg" class="muted"></span></div>
+    <div class="f"><label>Visibility</label><div class="checks"><label><input type="checkbox" id="thidden" ${p.hidden ? "checked" : ""}> Hidden from the About page</label></div></div>
+    <div id="tmap"></div>
+    <div class="sticky-save"><div class="btn-row"><button class="btn" id="save">Save person</button>${isNew ? "" : `<button class="btn secondary" id="del">Remove person</button>`}</div><div id="msg"></div></div>`;
+  const preview = () => { const lat = parseFloat($("#tlat").value), lng = parseFloat($("#tlng").value); $("#tmap").innerHTML = miniMap(isFinite(lat) && isFinite(lng) ? [{ name: $("#tname").value, lat, lng }] : []); };
+  preview(); $("#tlat").oninput = preview; $("#tlng").oninput = preview;
+  $("#geo").onclick = async () => {
+    const q = [$("#tcity").value, $("#tcountry").value].map((x) => x.trim()).filter(Boolean).join(", ");
+    if (!q) return ($("#gmsg").textContent = "Enter a city and country first.");
+    $("#gmsg").textContent = "Searching…";
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const j = await r.json();
+      if (!j.length) return ($("#gmsg").textContent = "Not found; enter latitude and longitude by hand.");
+      $("#tlat").value = (+j[0].lat).toFixed(3); $("#tlng").value = (+j[0].lon).toFixed(3);
+      $("#gmsg").textContent = "Found: " + j[0].display_name; preview();
+    } catch (e) { $("#gmsg").textContent = "Look-up failed: " + e.message; }
+  };
+  $("#back").onclick = (e) => { e.preventDefault(); listTeam(); };
+  $("#save").onclick = () => {
+    const msg = $("#msg"), name = $("#tname").value.trim();
+    if (!name) return (msg.innerHTML = `<span class="err">Name is required.</span>`);
+    const lat = $("#tlat").value === "" ? null : Number($("#tlat").value), lng = $("#tlng").value === "" ? null : Number($("#tlng").value);
+    if ((lat == null) !== (lng == null) || (lat != null && (Math.abs(lat) > 90 || Math.abs(lng) > 180))) return (msg.innerHTML = `<span class="err">Give both latitude (−90 to 90) and longitude (−180 to 180), or neither.</span>`);
+    let id = p.id;
+    if (isNew) { id = name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "person"; let n = 2, base = id; while (data.contributors.some((x) => x.id === id)) id = `${base}-${n++}`.slice(0, 40); }
+    save("contributors", id, { name, credentials: $("#tcred").value.trim(), role: $("#trole").value.trim(), affiliation: $("#taff").value.trim(), city: $("#tcity").value.trim(), country: $("#tcountry").value.trim(), lat, lng, order: Number($("#torder").value) || 0, hidden: $("#thidden").checked }, msg)
+      .then(() => { const saved = data.contributors.find((x) => x.id === id); if (isNew && saved) { editPerson(saved); $("#msg").innerHTML = `<span class="okmsg">Saved. Phones get it after you Publish.</span>`; } });
+  };
+  if (!isNew) twoTap($("#del"), "Tap again to remove permanently", async () => { await deleteDoc(doc(db, "contributors", p.id)); await loadAll(); listTeam(); });
+}
+
+/* ================= PUBLISH ================= */async function publishView() {
   let meta = null;
   try { const s = await getDoc(doc(db, "meta", "content")); meta = s.exists() ? s.data() : null; } catch (e) { /* ignore */ }
   const when = meta && meta.updated && meta.updated.toDate ? meta.updated.toDate().toLocaleString() : "never";
@@ -420,7 +483,7 @@ async function publishView() {
       <p>Saving an item updates Firestore straight away, but phones only download content when the published version number goes up. Press this when a batch of edits is ready.</p>
       <div class="btn-row"><button class="btn" id="pub">Publish update to all phones</button></div><div id="pmsg"></div></div>
     <div class="card"><h2 style="margin-top:0">Firestore contents</h2>
-      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways · ${data.references.length} references · ${data.about.length} About sections</p></div>
+      <p>${data.modules.length} modules (${data.modules.filter((m) => m.hidden).length} hidden) · ${data.questions.length} questions · ${data.pathways.length} pathways · ${data.references.length} references · ${data.about.length} About sections · ${data.contributors.length} team members</p></div>
     <div class="card"><h2 style="margin-top:0">Import starter references and About page</h2>
       <p>Copies the ${SEED.references.length} bundled references (with AMA citations and categories) and ${SEED.about.length} About-page sections into Firestore. Modules, questions and pathways are not touched. Items with the same ID are overwritten.</p>
       <div class="btn-row"><button class="btn secondary" id="impRefs">Import starter references and About page</button></div><div id="rmsg"></div></div>

@@ -346,3 +346,13 @@ footer.page-foot { margin-top: 2rem; font-size: .85em; color: var(--muted); text
 ol.refs li, p.refs { overflow-wrap: anywhere; }
 .cite i { font-style: italic; }
 #refsForm input { width: 100%; }
+/* about page: content team and world map */
+.map-card { padding: .6rem; }
+svg.worldmap { display: block; width: 100%; height: auto; }
+svg.worldmap .land { fill: #d9dcef; }
+svg.worldmap .pin circle { fill: var(--saffron, #d9480f); stroke: #fff; stroke-width: 2.5; }
+svg.worldmap .pin circle.halo { fill: var(--marigold, #f4a300); opacity: .35; stroke: none; }
+@media (prefers-color-scheme: dark) { svg.worldmap .land { fill: #2b3170; } }
+ul.team { list-style: none; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+ul.team li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .2rem; }
+ul.team li .chip { align-self: flex-start; }

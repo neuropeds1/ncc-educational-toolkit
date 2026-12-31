@@ -6,7 +6,7 @@
 window.NCC = window.NCC || {};
 NCC.about = [
   { id: "intro", order: 0, h: "About the toolkit",
-    html: `<p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness, developed first for India and open to learners everywhere.</p>` },
+    html: `<p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness, open to learners everywhere.</p>` },
   { id: "disclaimer", order: 1, h: "Disclaimer",
     html: `<p>For education only. This toolkit does not provide medical advice, does not replace clinical judgement, and is not a substitute for institutional protocols or the full guidelines cited. Verify all drug doses against the current product information and your local formulary.</p>` },
   { id: "privacy", order: 2, h: "Privacy",

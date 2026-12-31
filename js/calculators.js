@@ -115,13 +115,13 @@ window.NCC = window.NCC || {};
     } },
 
   /* ---------------- Osmolality ---------------- */
-  { id: "osm", title: "Serum osmolality and osmolar gap", short: "Accepts blood urea (Indian lab reports) or BUN", module: "tbi", pmid: null,
+  { id: "osm", title: "Serum osmolality and osmolar gap", short: "Accepts blood urea or BUN", module: "tbi", pmid: null,
     fields: [
       { id: "na", type: "num", label: "Sodium", unit: "mmol/L" },
       { id: "gu", type: "seg", label: "Glucose unit", options: [ { v: "mg", l: "mg/dL" }, { v: "mmol", l: "mmol/L" } ], def: "mg" },
       { id: "glu", type: "num", label: "Glucose" },
       { id: "uu", type: "seg", label: "Urea reported as", options: [ { v: "urea", l: "Blood urea mg/dL" }, { v: "bun", l: "BUN mg/dL" }, { v: "mmol", l: "Urea mmol/L" } ], def: "urea",
-        hint: "Most Indian labs report blood urea, not BUN. BUN = urea ÷ 2.14." },
+        hint: "Many labs report blood urea rather than BUN. BUN = urea ÷ 2.14." },
       { id: "urea", type: "num", label: "Urea / BUN value" },
       { id: "meas", type: "num", label: "Measured osmolality (optional)", unit: "mOsm/kg" }
     ],

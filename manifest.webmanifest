@@ -1,7 +1,7 @@
 {
   "name": "Neurocritical Care Educational Toolkit",
   "short_name": "NCC Toolkit",
-  "description": "Neurocritical care learning for India: modules, quizzes, calculators and pathways. Works offline.",
+  "description": "Neurocritical care education: modules, quizzes, calculators and pathways. Works offline.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
