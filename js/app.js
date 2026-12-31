@@ -118,12 +118,16 @@
         ? `<a class="cont" href="#/module/${last.id}?s=${next}"><span class="chip draft">Continue</span><b>${esc(last.title)}</b><small>Section ${next + 1} of ${n} · ${esc(last.sections[next].h)}</small><div class="bar"><i style="width:${pct}%"></i></div></a>`
         : `<a class="cont" href="#/quiz/${last.id}"><span class="chip draft">Finished reading</span><b>${esc(last.title)}</b><small>Test yourself: ${Q.filter((q) => q.topic === last.id).length} questions</small><div class="bar"><i style="width:100%"></i></div></a>`;
     } else {
-      cont = `<a class="cont" href="#/module/${M[0].id}"><span class="chip draft">Start here</span><b>${esc(M[0].title)}</b><small>${esc(M[0].short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
+      const m0 = M.find((m) => m.group === "Start here") || M[0];
+      cont = `<a class="cont" href="#/module/${m0.id}"><span class="chip draft">Start here</span><b>${esc(m0.title)}</b><small>${esc(m0.short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
     }
     const qd = todaysQuestion();
     const pl = todaysPearl();
     const st = quizStats();
-    const featured = ["gcs", "cpp", "ichscore", "osm", "sodium", "sedose"].map((id) => byId(C, id)).filter(Boolean);
+    const featured = ["nihss", "gcs", "ichscore", "rass", "cpp", "sodium"].map((id) => byId(C, id)).filter(Boolean);
+    const cases = M.filter((m) => m.kind === "case"), sims = A.filter((a) => a.kind === "scenario");
+    const startMods = M.filter((m) => m.group === "Start here");
+    const topics = M.filter((m) => m.kind !== "case" && m.group !== "Start here"), paths = A.filter((a) => a.kind !== "scenario");
     return `
       <div class="hero"><small>Welcome</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
       <div class="hub-top">
@@ -131,25 +135,30 @@
         ${cont}
         ${qd ? `<a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>` : ""}
       </div>
-      <div class="grid">
-        <a class="tile" href="#/learn">${icon("book")}<span><b>Learn</b><small>${M.length} modules</small></span></a>
-        <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
-        <a class="tile" href="#/tools">${icon("calc")}<span><b>Scales</b><small>${C.length} calculators and scales</small></span></a>
-        <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${A.length} algorithms</small></span></a>
+
+      <h2 class="hub-h">The essentials</h2>
+      <p class="hub-sub">The core skills for a new neuro ICU trainee</p>
+      <div class="core-grid">
+        ${cases.length ? `<div class="core-card"><h3>${icon("book")}<span>Case presentations</span></h3><p>The admission H&amp;P, the daily progress note and the rounds presentation, worked through for one patient.</p>
+          <ul>${cases.map((m) => `<li><a href="#/module/${m.id}">${esc(cap(m.title.replace(/^Case:\s*/, "")))}</a></li>`).join("")}</ul></div>` : ""}
+        ${sims.length ? `<div class="core-card"><h3>${icon("path")}<span>Crisis scenario</span></h3><p>Make the decisions, watch the monitor respond, and get feedback and a score.</p>
+          <ul>${sims.map((a) => `<li><a href="#/algo/${a.id}">${esc(cap(a.title.replace(/^Crisis scenario:\s*/, "")))}</a></li>`).join("")}</ul></div>` : ""}
+        <div class="core-card"><h3>${icon("calc")}<span>Calculators and scales</span></h3><p>${C.length} scores used on rounds every day, with their sources. They work offline.</p>
+          <div class="chip-links">${featured.map((c) => `<a href="#/tool/${c.id}">${esc(c.title.replace(/\s*\(.*\)$/, ""))}</a>`).join("")}</div>
+          <p><a href="#/tools">All ${C.length} calculators and scales ›</a></p></div>
       </div>
 
-      <h2 class="hub-h">Start here</h2>
-      <p class="hub-sub">Core topics in neurocritical care</p>
-      <ul class="list">${M.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>
+      ${last && startMods.length ? `<h2 class="hub-h">New to neurocritical care?</h2><ul class="list">${startMods.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>` : ""}
 
-      <h2 class="hub-h">Bedside tools</h2>
-      <p class="hub-sub">Calculators that work offline</p>
-      <div class="grid tools-grid">${featured.map((c) => `<a class="tile small" href="#/tool/${c.id}">${icon("calc")}<span><b>${esc(c.title)}</b></span></a>`).join("")}</div>
-      <p><a href="#/tools">All ${C.length} calculators and scales ›</a></p>
-
-      <h2 class="hub-h">Pathways</h2>
-      <p class="hub-sub">Step through a decision, one question at a time</p>
-      <ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>
+      <h2 class="hub-h">More to learn</h2>
+      <p class="hub-sub">Topic summaries, pathways and practice questions</p>
+      <div class="grid">
+        <a class="tile" href="#/learn">${icon("book")}<span><b>Topics</b><small>${topics.length} modules</small></span></a>
+        <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${paths.length} algorithms</small></span></a>
+        <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
+        <a class="tile" href="#/pearls">${icon("star")}<span><b>Pearls</b><small>${pearls().length} practical points</small></span></a>
+      </div>
+      <ul class="list">${topics.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>
 
       <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="Search: nimodipine, ICP, reversal…" aria-label="Search"></form>
       <div class="callout draft" style="margin-top:1rem"><span class="tag">Educational use</span>
@@ -168,16 +177,23 @@
   }
 
   /* ---------- menu column (desktop) / drawer (phone), built from content like the EVD toolkit sidebar ---------- */
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function buildMenu() {
     const link = (href, ico, text) => `<a href="${href}" data-href="${href}">${icon(ico)}<span>${esc(text)}</span></a>`;
     const sec = (title, items, open) => `<details ${open ? "open" : ""}><summary>${esc(title)}</summary>${items}</details>`;
     const open = store.get("menuOpen", null);
     const isOpen = (t, d) => (open && t in open ? open[t] : d);
     let html = link("#/", "home", "Home");
-    groups().forEach((g) => { html += sec(g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true)); });
-    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/pearls", "star", "Pearl of the day") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
+    const modLinks = (list) => list.map((m) => link(`#/module/${m.id}`, "book", cap(m.title.replace(/^Case:\s*/, "")))).join("");
+    html += sec("Start here", modLinks(M.filter((m) => m.group === "Start here")) + link("#/pearls", "star", "Pearl of the day"), isOpen("Start here", true));
+    const cases = M.filter((m) => m.kind === "case"), sims = A.filter((a) => a.kind === "scenario");
+    if (cases.length) html += sec("Case presentations", modLinks(cases), isOpen("Case presentations", true));
+    if (sims.length) html += sec("Crisis scenario", sims.map((a) => link(`#/algo/${a.id}`, "path", cap(a.title.replace(/^Crisis scenario:\s*/, "")))).join(""), isOpen("Crisis scenario", true));
     html += sec("Calculators and scales", link("#/tools", "calc", `All ${C.length}`) + calcGroups().filter((g) => C.some((c) => c.group === g)).map((g) => link(`#/tools?g=${encodeURIComponent(g)}`, "calc", g)).join(""), isOpen("Calculators and scales", false));
-    html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
+    html += `<div class="menu-label">More to learn</div>`;
+    groups().filter((g) => g !== "Start here" && !M.some((m) => m.kind === "case" && (m.group || "Topics") === g)).forEach((g) => { html += sec(g, modLinks(M.filter((m) => (m.group || "Topics") === g && m.kind !== "case")), isOpen(g, false)); });
+    html += sec("Pathways", A.filter((a) => a.kind !== "scenario").map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", false));
+    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", false));
     html += sec("More", link("#/saved", "star", "Saved") + link("#/refs", "refs", "References") + link("#/about", "info", "About"), isOpen("More", true));
     $("#sideMenu").innerHTML = html;
     markMenu();
