@@ -1,4 +1,4 @@
-/* Neurocritical Care Educational Toolkit: app shell. No framework, no build step. */
+﻿/* Neurocritical Care Educational Toolkit: app shell. No framework, no build step. */
 (function () {
   "use strict";
   const APP = "Neurocritical Care Educational Toolkit";
@@ -13,7 +13,9 @@
     quiz: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
     path: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5h4a4 4 0 0 1 4 4v1M16 14v1a4 4 0 0 1-4 4H8"/>',
-    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    home: '<path d="M4 11 12 4l8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
   };
   const icon = (k) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   document.querySelectorAll(".bottomnav a[data-ico]").forEach((a) => a.insertAdjacentHTML("afterbegin", icon(a.dataset.ico)));
@@ -38,7 +40,10 @@
   };
 
   const byId = (arr, id) => arr.find((x) => x.id === id);
-  const M = NCC.modules, Q = NCC.quiz, A = NCC.algorithms, C = NCC.calculators;
+  // Content can be replaced at runtime by a Firestore sync (js/content-sync.js); calculators are code.
+  let M = NCC.modules, Q = NCC.quiz, A = NCC.algorithms;
+  const C = NCC.calculators;
+  function refreshContent() { M = NCC.modules; Q = NCC.quiz; A = NCC.algorithms; index = null; buildMenu(); }
 
   /* ---------- bookmarks ---------- */
   const bm = {
@@ -93,29 +98,93 @@
     }
     const qd = todaysQuestion();
     const st = quizStats();
+    const featured = ["gcs", "cpp", "ichscore", "osm", "sodium", "sedose"].map((id) => byId(C, id)).filter(Boolean);
     return `
       <div class="hero"><small>Namaste</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
-      ${cont}
+      <div class="hub-top">
+        ${cont}
+        ${qd ? `<a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>` : ""}
+      </div>
       <div class="grid">
         <a class="tile" href="#/learn">${icon("book")}<span><b>Learn</b><small>${M.length} modules</small></span></a>
         <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
         <a class="tile" href="#/tools">${icon("calc")}<span><b>Tools</b><small>${C.length} calculators</small></span></a>
         <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${A.length} algorithms</small></span></a>
       </div>
-      <a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>
+
+      <h2 class="hub-h">Start here</h2>
+      <p class="hub-sub">Core topics, each with India-specific notes</p>
+      <ul class="list">${M.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>
+
+      <h2 class="hub-h">Bedside tools</h2>
+      <p class="hub-sub">Calculators that work offline</p>
+      <div class="grid tools-grid">${featured.map((c) => `<a class="tile small" href="#/tool/${c.id}">${icon("calc")}<span><b>${esc(c.title)}</b></span></a>`).join("")}</div>
+      <p><a href="#/tools">All ${C.length} tools ›</a></p>
+
+      <h2 class="hub-h">Pathways</h2>
+      <p class="hub-sub">Step through a decision, one question at a time</p>
+      <ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>
+
       <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="Search: nimodipine, ICP, reversal…" aria-label="Search"></form>
       <div class="callout draft" style="margin-top:1rem"><span class="tag">Educational use</span>
         This toolkit supports learning. It does not replace clinical judgement or your institution's protocols. Content marked Draft has not yet been faculty reviewed.</div>
       <footer class="page-foot"><a href="#/about">About, sources and disclaimer</a></footer>`;
   }
 
+  const groups = () => [...new Set(M.map((m) => m.group || "Topics"))];
   function learn() {
-    return head("Learn", "Short topic modules with India-specific notes") +
-      `<ul class="list">${M.map((m) => {
+    return head("Learn", "Short topic modules with India-specific notes") + groups().map((g) =>
+      `<div class="section-label">${esc(g)}</div><ul class="list">${M.filter((m) => (m.group || "Topics") === g).map((m) => {
         const r = readOf(m.id).length;
         return row(`#/module/${m.id}`, "book", m.title, m.short + (r ? ` · ${r}/${m.sections.length} sections read` : ""));
-      }).join("")}</ul>`;
+      }).join("")}</ul>`).join("");
   }
+
+  /* ---------- menu column (desktop) / drawer (phone), built from content like the EVD toolkit sidebar ---------- */
+  function buildMenu() {
+    const link = (href, ico, text) => `<a href="${href}" data-href="${href}">${icon(ico)}<span>${esc(text)}</span></a>`;
+    const sec = (title, items, open) => `<details ${open ? "open" : ""}><summary>${esc(title)}</summary>${items}</details>`;
+    const open = store.get("menuOpen", null);
+    const isOpen = (t, d) => (open && t in open ? open[t] : d);
+    let html = link("#/", "home", "Home");
+    groups().forEach((g) => { html += sec(g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true)); });
+    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
+    html += sec("Bedside tools", C.map((c) => link(`#/tool/${c.id}`, "calc", c.title)).join(""), isOpen("Bedside tools", false));
+    html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
+    html += sec("More", link("#/saved", "star", "Saved") + link("#/about", "info", "About"), isOpen("More", true));
+    $("#sideMenu").innerHTML = html;
+    markMenu();
+  }
+  function markMenu() {
+    const h = location.hash.split("?")[0] || "#/";
+    let best = null;
+    document.querySelectorAll("#sideMenu a").forEach((a) => {
+      a.classList.remove("on");
+      const d = a.dataset.href;
+      if (h === d || (d !== "#/" && h.startsWith(d + "/"))) { if (!best || d.length > best.dataset.href.length) best = a; }
+    });
+    if (h === "#/" || h === "") best = $('#sideMenu a[data-href="#/"]');
+    if (best) best.classList.add("on");
+  }
+  $("#sideMenu").addEventListener("toggle", (e) => {
+    const d = e.target.closest("details"); if (!d) return;
+    const o = store.get("menuOpen", {}) || {}; o[d.querySelector("summary").textContent] = d.open; store.set("menuOpen", o);
+  }, true);
+  function setDrawer(open) {
+    document.body.classList.toggle("drawer-open", open);
+    $("#side").classList.toggle("open", open);
+    $("#scrim").hidden = !open;
+    $("#menuBtn").setAttribute("aria-expanded", open);
+  }
+  $("#menuBtn").addEventListener("click", () => setDrawer(!$("#side").classList.contains("open")));
+  $("#scrim").addEventListener("click", () => setDrawer(false));
+  $("#side").addEventListener("click", (e) => { if (e.target.closest("a")) setDrawer(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+  $("#sideSearch").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.hash = "#/search?q=" + encodeURIComponent(new FormData(e.target).get("q"));
+    setDrawer(false);
+  });
 
   function moduleView(id) {
     const m = byId(M, id);
@@ -172,7 +241,7 @@
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function startQuiz(key) {
     const st = store.get("quiz", {});
-    let qs = key === "all" ? Q : key === "missed" ? Q.filter((q) => st[q.id] && !st[q.id].last) : key === "qod" ? [todaysQuestion()] : Q.filter((q) => q.topic === key);
+    let qs = key === "all" ? Q : key === "missed" ? Q.filter((q) => st[q.id] && !st[q.id].last) : key === "qod" ? (todaysQuestion() ? [todaysQuestion()] : []) : Q.filter((q) => q.topic === key);
     if (!qs.length) return false;
     session = { key, ids: shuffle(qs.map((q) => q.id)), i: 0, score: 0, answered: false };
     return true;
@@ -385,6 +454,7 @@
     view.innerHTML = html;
     if (b && ["module", "tool", "algo", "quiz"].includes(a)) NCC.track(a, b);
     document.querySelectorAll(".bottomnav a").forEach((n) => n.classList.toggle("active", n.dataset.tab === tab));
+    markMenu();
     $("#backBtn").hidden = !a || (["learn", "quiz", "tools", "algo", "saved"].includes(a) && !b);
     const h1 = $("h1", view);
     document.title = (h1 && a ? h1.textContent + " · " : "") + APP;
@@ -478,7 +548,14 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
+  buildMenu();
   render();
+  // Pull newer content from Firestore (if set up); refresh unless the user is mid-quiz or mid-calculation.
+  NCC.syncContent(() => {
+    refreshContent();
+    const a = parse().parts[0];
+    if (a !== "quiz" && a !== "tool") render();
+  });
   // When previewed on claude.ai, keep the current screen across page reloads.
   const hot = window.claude && window.claude.hot;
   if (hot) {

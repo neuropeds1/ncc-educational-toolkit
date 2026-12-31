@@ -15,7 +15,20 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <aside class="side" id="side" aria-label="Menu">
+    <a href="#/" class="side-brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f4a300"/><path d="M17 34c-4-8 2-17 11-16 3-5 13-6 17-1 7-3 15 1 16 8 6 3 6 13-1 15-1 5-8 7-12 4-4 4-12 4-14 0-6 2-14-1-14-5-4-1-5-2-3-5z" fill="#1d2459"/><path d="M8 54h12l2-4 3 7 3-9 3 6 2-3h23" fill="none" stroke="#1d2459" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Neurocritical Care<b>Educational Toolkit</b></span>
+    </a>
+    <form class="side-search" id="sideSearch" role="search"><input type="search" name="q" placeholder="Search" aria-label="Search the toolkit"></form>
+    <nav id="sideMenu"></nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
   <header class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="Open menu" aria-controls="side" aria-expanded="false">
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <button class="icon-btn" id="backBtn" aria-label="Back" hidden>
       <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
@@ -45,6 +58,8 @@
   <script src="content/quiz.js"></script>
   <script src="content/algorithms.js"></script>
   <script src="js/calculators.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/content-sync.js"></script>
   <script src="js/analytics.js"></script>
   <script src="js/app.js"></script>
 </body>

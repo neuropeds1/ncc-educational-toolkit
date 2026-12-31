@@ -1,15 +1,37 @@
 rules_version = '2';
+// Neurocritical Care Educational Toolkit: Firestore security rules.
 // Paste into Firebase console > Firestore Database > Rules, then Publish.
-// The app can only add to the anonymous counters in Stats/usage. Nobody can read them from the web;
-// view the numbers in the Firebase console.
+//
+//  modules / questions / pathways / meta : anyone can READ (the public toolkit); only editors can WRITE.
+//  editors/{email}                        : the list of editors. Add people in the Firebase console only.
+//                                           A signed-in person can check only their own entry.
+//  Stats/usage                            : anonymous counters; the app can only add to them; nobody can read from the web.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isEditor() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/editors/$(request.auth.token.email.lower()));
+    }
+
+    match /modules/{id}   { allow read: if true; allow write: if isEditor(); }
+    match /questions/{id} { allow read: if true; allow write: if isEditor(); }
+    match /pathways/{id}  { allow read: if true; allow write: if isEditor(); }
+    match /meta/{id}      { allow read: if true; allow write: if isEditor(); }
+
+    match /editors/{email} {
+      allow read: if request.auth != null && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
     match /Stats/usage {
       allow read: if false;
       allow create, update: if request.resource.data.keys().hasOnly(['count', 'tz', 'views'])
-        && request.resource.data.count is int
-        && (resource == null || request.resource.data.count >= resource.data.count);
+        && (!('count' in request.resource.data) || request.resource.data.count is int)
+        && (resource == null || !('count' in resource.data) || request.resource.data.count >= resource.data.count);
     }
+
     match /{document=**} {
       allow read, write: if false;
     }

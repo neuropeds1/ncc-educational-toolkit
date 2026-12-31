@@ -1,7 +1,10 @@
-/*
+﻿/*
   TOPIC MODULES
   -------------
   Each module is one object. To add a module, copy an existing one and edit it.
+  NOTE: once Firebase is set up, Firestore is the source of truth and these files are only
+  the starter content (and the fallback for a phone that has never been online).
+  group: the menu section the module is listed under (e.g. "Trauma", "Cerebrovascular").
   status: "draft" until a faculty reviewer signs off; then set status:"reviewed",
   reviewer:"Name, credentials", reviewed:"YYYY-MM-DD".
   Callout boxes inside html: <div class="callout pearl|warn|india"><span class="tag">Label</span>...</div>
@@ -13,6 +16,7 @@ NCC.modules = [
 /* ------------------------------------------------------------------ */
 {
   id: "tbi",
+  group: "Trauma",
   title: "Severe traumatic brain injury",
   short: "Preventing secondary injury, ICP/CPP targets, tiered therapy",
   audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
@@ -89,6 +93,7 @@ NCC.modules = [
 /* ------------------------------------------------------------------ */
 {
   id: "sah",
+  group: "Cerebrovascular",
   title: "Aneurysmal subarachnoid haemorrhage",
   short: "Grading, securing the aneurysm, nimodipine, DCI, sodium",
   audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
@@ -151,6 +156,7 @@ NCC.modules = [
 /* ------------------------------------------------------------------ */
 {
   id: "ich",
+  group: "Cerebrovascular",
   title: "Spontaneous intracerebral haemorrhage",
   short: "ICH score, BP targets, anticoagulant reversal, surgery",
   audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
@@ -215,6 +221,7 @@ NCC.modules = [
 /* ------------------------------------------------------------------ */
 {
   id: "se",
+  group: "Seizures",
   title: "Status epilepticus",
   short: "Time-based treatment, dosing, refractory SE, causes in India",
   audience: ["Residents/fellows", "Nurses/APPs", "Attendings"],
@@ -263,6 +270,7 @@ NCC.modules = [
 /* ------------------------------------------------------------------ */
 {
   id: "bsd",
+  group: "Brain death and donation",
   title: "Brainstem death certification in India",
   short: "Legal framework (THOA), the examination, apnoea test, family and donation",
   audience: ["Residents/fellows", "Attendings", "Nurses/APPs"],

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content editor · NCC Educational Toolkit</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1d2459">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    body.admin { padding: 0 !important; }
+    .abar { position: sticky; top: 0; z-index: 10; background: var(--indigo); color: #fff; display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; flex-wrap: wrap; }
+    .abar b { flex: 1; } .abar b span { color: var(--marigold); font-weight: 600; }
+    .abar .btn { background: transparent; border-color: rgba(255,255,255,.5); color: #fff; }
+    .tabs { display: flex; gap: .4rem; flex-wrap: wrap; padding: .8rem 1rem 0; max-width: 1100px; margin: auto; }
+    .tabs button { font: inherit; font-weight: 800; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: .45rem .9rem; min-height: 44px; cursor: pointer; }
+    .tabs button.on { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    #adm { max-width: 1100px; margin: auto; padding: 1rem; }
+    .alist { list-style: none; padding: 0; margin: 0; }
+    .alist li { display: flex; align-items: center; gap: .6rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; margin-bottom: .45rem; }
+    .alist li .t { flex: 1; } .alist li .t small { display: block; }
+    .f { display: grid; gap: .2rem; margin-bottom: .6rem; }
+    .f input[type=text], .f input[type=date], .f select, .f textarea, .f input[type=number] { width: 100%; font: inherit; font-size: 16px; padding: .5rem .7rem; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+    .f textarea { min-height: 90px; font-family: ui-monospace, Consolas, monospace; font-size: 14px; line-height: 1.45; }
+    .f textarea.prose { font-family: inherit; font-size: 16px; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+    .sect { border: 2px solid var(--line); border-radius: 14px; padding: .8rem; margin-bottom: .8rem; background: var(--card); }
+    .sect .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; }
+    @media (max-width: 760px) { .sect .split { grid-template-columns: 1fr; } }
+    .prev { border: 1px dashed var(--line); border-radius: 10px; padding: .6rem .8rem; max-height: 420px; overflow: auto; background: var(--bg); }
+    .snips { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+    .err { color: var(--bad); font-weight: 600; }
+    .okmsg { color: var(--ok); font-weight: 600; }
+    .checks { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+    .checks label { font-weight: 400; margin: 0; display: flex; gap: .3rem; align-items: center; }
+    .optrow { display: flex; gap: .5rem; align-items: center; margin-bottom: .35rem; }
+    .optrow input[type=text] { flex: 1; }
+    .sticky-save { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 0; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body class="admin">
+  <div class="abar"><b>Content editor <span>· Neurocritical Care Educational Toolkit</span></b><span id="who"></span><a class="btn small" href="./#/" target="_blank" rel="noopener">Open toolkit</a></div>
+  <div class="tabs" id="tabs" hidden>
+    <button data-tab="modules" class="on">Modules</button><button data-tab="questions">Questions</button><button data-tab="pathways">Pathways</button><button data-tab="publish">Publish</button>
+  </div>
+  <main id="adm"><p class="muted">Loading…</p></main>
+
+  <!-- Bundled starter content (used only for the one-time import) and the HTML cleaner -->
+  <script src="content/modules.js"></script>
+  <script src="content/quiz.js"></script>
+  <script src="content/algorithms.js"></script>
+  <script src="js/calculators.js"></script>
+  <script>window.NCC_SEED = { modules: NCC.modules, quiz: NCC.quiz, algorithms: NCC.algorithms };</script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/content-sync.js"></script>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
