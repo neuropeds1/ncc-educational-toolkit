@@ -1,9 +1,9 @@
-/* Offline cache. Bump VERSION on every content release so phones pick up changes. */
-const VERSION = "ncc-v0.1.0";
+﻿/* Offline cache. Bump VERSION on every content release so phones pick up changes. */
+const VERSION = "ncc-v0.2.0";
 const FILES = [
   "./", "index.html", "css/app.css", "js/app.js", "js/calculators.js", "js/analytics.js",
   "content/modules.js", "content/quiz.js", "content/algorithms.js",
-  "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"
+  "manifest.webmanifest", "fonts/mukta-400.woff2", "fonts/mukta-600.woff2", "fonts/mukta-800.woff2", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"
 ];
 
 self.addEventListener("install", (e) => {

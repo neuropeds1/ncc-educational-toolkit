@@ -1,12 +1,37 @@
-/* NeuroCrit Learn: app shell. No framework, no build step. */
+/* Neurocritical Care Educational Toolkit: app shell. No framework, no build step. */
 (function () {
   "use strict";
+  const APP = "Neurocritical Care Educational Toolkit";
   const $ = (s, el = document) => el.querySelector(s);
   const view = $("#view");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const strip = (html) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
 
-  /* ---------- storage (on-device only; no personal data leaves the phone) ---------- */
+  /* ---------- icons (line icons, stroke = currentColor) ---------- */
+  const IC = {
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7M8 11h7"/>',
+    quiz: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
+    path: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5h4a4 4 0 0 1 4 4v1M16 14v1a4 4 0 0 1-4 4H8"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+  };
+  const icon = (k) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  document.querySelectorAll(".bottomnav a[data-ico]").forEach((a) => a.insertAdjacentHTML("afterbegin", icon(a.dataset.ico)));
+
+  const BRAIN = `<svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M128 112c4 14 8 26 6 36h18c-2-12-2-24 2-34z" fill="#d98a00"/>
+    <ellipse cx="190" cy="112" rx="30" ry="18" fill="#d98a00"/>
+    <path d="M190 100c-6 6-4 14 2 18M200 100c-4 6-2 14 4 18" stroke="#1d2459" stroke-width="2" fill="none" opacity=".6"/>
+    <path d="M62 82c-14-26 6-58 38-56 10-16 44-20 60-6 22-10 52 2 56 26 22 10 22 44-2 52-4 18-28 24-44 16-12 12-40 12-48 0-22 8-50-2-50-18-14-2-18-8-10-14z" fill="#f4a300"/>
+    <path d="M70 92c18 6 40 8 64 2 30-6 56-2 78 6l4-6c-26-10-54-12-84-6-24 6-44 4-60-2z" fill="#d98a00" opacity=".7"/>
+    <g stroke="#1d2459" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85">
+      <path d="M88 44c10 8 4 18 16 24"/><path d="M122 30c-4 16 10 22 2 40"/><path d="M158 28c-12 14 6 22-4 38"/>
+      <path d="M192 46c-12 8 4 18-8 30"/><path d="M80 70c14-4 24 6 38 2"/><path d="M140 80c10-8 26-4 34-10"/>
+    </g>
+    <path d="M0 136h40l8-14 8 22 10-30 10 22 6-8h40l8-12 8 20 10-26 10 20 6-6h40l8-14 8 22 10-30 10 22 6-8h44" stroke="#ff7a59" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+
+  /* ---------- storage (on-device only) ---------- */
   const store = {
     get(k, d) { try { const v = localStorage.getItem("ncc." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("ncc." + k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } }
@@ -34,29 +59,62 @@
 
   const statusChip = (s) => s === "reviewed" ? `<span class="chip reviewed">Faculty reviewed</span>` : `<span class="chip draft">Draft: pending review</span>`;
   const pmidLink = (p) => p ? `<a class="pmid" href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">PMID: ${p}</a>` : "";
+  const head = (title, sub, extra) => `<div class="pagehead"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}${extra || ""}</div>`;
+  const row = (href, ico, title, sub) => `<li><a href="${href}"><span class="ico">${icon(ico)}</span><span class="txt">${esc(title)}<span class="sub">${esc(sub)}</span></span></a></li>`;
+
+  /* ---------- reading progress ---------- */
+  const readOf = (id) => store.get("read", {})[id] || [];
+  function markRead(id, i) {
+    const r = store.get("read", {});
+    const s = new Set(r[id] || []); s.add(i); r[id] = [...s].sort((a, b) => a - b);
+    store.set("read", r); store.set("last", id);
+  }
+
+  /* ---------- question of the day (same for everyone on a given local date) ---------- */
+  function todaysQuestion() {
+    const d = new Date();
+    const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    return Q[day % Q.length];
+  }
 
   /* ---------- views ---------- */
   function home() {
-    const progress = quizStats();
+    const last = byId(M, store.get("last", "")) || null;
+    let cont;
+    if (last) {
+      const seen = readOf(last.id), n = last.sections.length;
+      const next = last.sections.findIndex((_, i) => !seen.includes(i));
+      const pct = Math.round((100 * seen.length) / n);
+      cont = next >= 0
+        ? `<a class="cont" href="#/module/${last.id}?s=${next}"><span class="chip draft">Continue</span><b>${esc(last.title)}</b><small>Section ${next + 1} of ${n} · ${esc(last.sections[next].h)}</small><div class="bar"><i style="width:${pct}%"></i></div></a>`
+        : `<a class="cont" href="#/quiz/${last.id}"><span class="chip draft">Finished reading</span><b>${esc(last.title)}</b><small>Test yourself: ${Q.filter((q) => q.topic === last.id).length} questions</small><div class="bar"><i style="width:100%"></i></div></a>`;
+    } else {
+      cont = `<a class="cont" href="#/module/${M[0].id}"><span class="chip draft">Start here</span><b>${esc(M[0].title)}</b><small>${esc(M[0].short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
+    }
+    const qd = todaysQuestion();
+    const st = quizStats();
     return `
-      <h1>Neurocritical care, at the bedside</h1>
-      <p class="muted">Short modules, practice questions, calculators and step-by-step pathways. Works offline once opened.</p>
-      <form id="homeSearch" role="search"><input type="search" name="q" placeholder="Search e.g. nimodipine, ICP, reversal" aria-label="Search"></form>
-      <div class="section-label">Start here</div>
+      <div class="hero"><small>Namaste</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
+      ${cont}
       <div class="grid">
-        <a class="tile" href="#/learn"><strong>Learn</strong><span class="muted">${M.length} topic modules</span></a>
-        <a class="tile" href="#/quiz"><strong>Quiz</strong><span class="muted">${progress.seen}/${Q.length} answered · ${progress.pct}% correct</span></a>
-        <a class="tile" href="#/tools"><strong>Tools</strong><span class="muted">${C.length} bedside calculators</span></a>
-        <a class="tile" href="#/algo"><strong>Pathways</strong><span class="muted">${A.length} step-through algorithms</span></a>
+        <a class="tile" href="#/learn">${icon("book")}<span><b>Learn</b><small>${M.length} modules</small></span></a>
+        <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
+        <a class="tile" href="#/tools">${icon("calc")}<span><b>Tools</b><small>${C.length} calculators</small></span></a>
+        <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${A.length} algorithms</small></span></a>
       </div>
+      <a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>
+      <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="Search: nimodipine, ICP, reversal…" aria-label="Search"></form>
       <div class="callout draft" style="margin-top:1rem"><span class="tag">Educational use</span>
-        This app supports learning and does not replace clinical judgement or your institution's protocols. Content marked <em>Draft</em> has not yet been faculty reviewed.</div>
+        This toolkit supports learning. It does not replace clinical judgement or your institution's protocols. Content marked Draft has not yet been faculty reviewed.</div>
       <footer class="page-foot"><a href="#/about">About, sources and disclaimer</a></footer>`;
   }
 
   function learn() {
-    return `<h1>Learn</h1>
-      <ul class="list">${M.map((m) => `<li><a href="#/module/${m.id}"><span>${esc(m.title)}<span class="sub">${esc(m.short)}</span></span></a></li>`).join("")}</ul>`;
+    return head("Learn", "Short topic modules with India-specific notes") +
+      `<ul class="list">${M.map((m) => {
+        const r = readOf(m.id).length;
+        return row(`#/module/${m.id}`, "book", m.title, m.short + (r ? ` · ${r}/${m.sections.length} sections read` : ""));
+      }).join("")}</ul>`;
   }
 
   function moduleView(id) {
@@ -68,17 +126,24 @@
       ...(rel.algo || []).map((a) => byId(A, a)).filter(Boolean).map((a) => `<a class="btn small secondary" href="#/algo/${a.id}">${esc(a.title)}</a>`),
       rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
     ].join("");
-    return `
-      <h1>${esc(m.title)}</h1>
-      <div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>
-      ${bmButton("module:" + m.id)}
+    return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>${bmButton("module:" + m.id)}`) + `
       ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review. Statements marked VERIFY need confirmation for Indian practice.</div>` : ""}
       <details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
-      ${m.sections.map((s, i) => `<section id="s${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
+      ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
       ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}
       <h2>Sources</h2>
       <ol class="refs">${m.refs.map((r) => `<li>${esc(r.text)} ${pmidLink(r.pmid)}</li>`).join("")}</ol>
       <footer class="page-foot">Last updated ${esc(m.updated)}${m.reviewer ? ` · Reviewed by ${esc(m.reviewer)} on ${esc(m.reviewed)}` : ""}</footer>`;
+  }
+  let readObs = null;
+  function watchReading(id) {
+    if (readObs) readObs.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    store.set("last", id);
+    readObs = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { markRead(id, +en.target.dataset.i); readObs.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -40% 0px" });
+    view.querySelectorAll("section[data-i]").forEach((s) => readObs.observe(s));
   }
 
   /* ---------- quiz ---------- */
@@ -91,8 +156,7 @@
   }
   function quizMenu() {
     const all = quizStats();
-    return `<h1>Quiz</h1>
-      <p class="muted">Your progress is stored on this device only.</p>
+    return head("Quiz", all.seen ? `${all.seen} of ${Q.length} answered · ${all.pct}% correct` : "Progress is stored on this device only") + `
       <div class="btn-row">
         <a class="btn" href="#/quiz/all">Mixed: all topics (${Q.length})</a>
         <a class="btn secondary" href="#/quiz/missed" ${all.missed ? "" : 'aria-disabled="true" style="opacity:.5;pointer-events:none"'}>Review missed (${all.missed})</a>
@@ -100,7 +164,7 @@
       <div class="section-label">By topic</div>
       <ul class="list">${M.filter((m) => Q.some((q) => q.topic === m.id)).map((m) => {
         const s = quizStats(m.id);
-        return `<li><a href="#/quiz/${m.id}"><span>${esc(m.title)}<span class="sub">${s.seen}/${s.total} answered${s.seen ? ` · ${s.pct}% correct` : ""}</span></span></a></li>`;
+        return row(`#/quiz/${m.id}`, "quiz", m.title, `${s.seen}/${s.total} answered${s.seen ? ` · ${s.pct}% correct` : ""}`);
       }).join("")}</ul>
       <div class="btn-row"><button class="btn small secondary" id="resetQuiz">Reset quiz progress</button></div>`;
   }
@@ -108,26 +172,25 @@
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function startQuiz(key) {
     const st = store.get("quiz", {});
-    let qs = key === "all" ? Q : key === "missed" ? Q.filter((q) => st[q.id] && !st[q.id].last) : Q.filter((q) => q.topic === key);
+    let qs = key === "all" ? Q : key === "missed" ? Q.filter((q) => st[q.id] && !st[q.id].last) : key === "qod" ? [todaysQuestion()] : Q.filter((q) => q.topic === key);
     if (!qs.length) return false;
     session = { key, ids: shuffle(qs.map((q) => q.id)), i: 0, score: 0, answered: false };
     return true;
   }
   function quizRun(key) {
-    if (!session || session.key !== key) { if (!startQuiz(key)) return `<h1>Quiz</h1><p>No questions here yet.</p><a class="btn" href="#/quiz">Back to quiz</a>`; }
+    if (!session || session.key !== key) { if (!startQuiz(key)) return head("Quiz") + `<p>No questions here yet.</p><a class="btn" href="#/quiz">Back to quiz</a>`; }
     const s = session;
     if (s.i >= s.ids.length) {
       const pct = Math.round((100 * s.score) / s.ids.length);
-      const again = key;
       session = null;
-      return `<h1>Done</h1><div class="result"><div class="big">${pct}%</div>${s.score} of ${s.ids.length} correct</div>
-        <div class="btn-row"><button class="btn" id="again">Try again</button><a class="btn secondary" href="#/quiz">All quizzes</a></div>`;
+      return `<h1>Done</h1><div class="score"><div class="big">${pct}%</div>${s.score} of ${s.ids.length} correct</div>
+        <div class="btn-row">${key === "qod" ? "" : `<button class="btn" id="again">Try again</button>`}<a class="btn secondary" href="#/quiz">All quizzes</a></div>`;
     }
     const q = byId(Q, s.ids[s.i]);
     const mod = byId(M, q.topic);
     return `<div class="q-progress"><div style="width:${(100 * s.i) / s.ids.length}%"></div></div>
-      <p class="muted">Question ${s.i + 1} of ${s.ids.length} · ${esc(mod ? mod.title : q.topic)}</p>
-      <h2 style="margin-top:0">${esc(q.stem)}</h2>
+      <p class="muted">${key === "qod" ? "Question of the day" : `Question ${s.i + 1} of ${s.ids.length}`} · ${esc(mod ? mod.title : q.topic)}</p>
+      <h1 class="qstem">${esc(q.stem)}</h1>
       <div id="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>
       <div id="explain"></div>`;
   }
@@ -156,9 +219,8 @@
 
   /* ---------- tools ---------- */
   function tools() {
-    return `<h1>Tools</h1>
-      <ul class="list">${C.map((c) => `<li><a href="#/tool/${c.id}"><span>${esc(c.title)}<span class="sub">${esc(c.short)}</span></span></a></li>`).join("")}</ul>
-      <p class="muted">Calculators support learning and bedside checks. Always confirm doses against your local formulary.</p>`;
+    return head("Tools", "Bedside calculators. Confirm doses against your local formulary.") +
+      `<ul class="list">${C.map((c) => row(`#/tool/${c.id}`, "calc", c.title, c.short)).join("")}</ul>`;
   }
   let calcState = {};
   function toolView(id) {
@@ -178,8 +240,7 @@
         <input type="number" inputmode="decimal" id="f-${f.id}" data-f="${f.id}" step="${f.step || "any"}" ${f.min != null ? `min="${f.min}"` : ""} ${f.max != null ? `max="${f.max}"` : ""}>${hint}`;
     }).join("");
     const mod = byId(M, c.module);
-    return `<h1>${esc(c.title)}</h1>
-      ${bmButton("tool:" + c.id)}
+    return head(c.title, c.short, bmButton("tool:" + c.id)) + `
       <form class="card" id="calcForm" onsubmit="return false">${fieldHtml}</form>
       <div id="calcOut" aria-live="polite"></div>
       <div class="btn-row"><button class="btn small secondary" id="calcReset">Clear</button>${mod ? `<a class="btn small secondary" href="#/module/${mod.id}">Module: ${esc(mod.title)}</a>` : ""}</div>
@@ -193,22 +254,19 @@
 
   /* ---------- pathways ---------- */
   function algoList() {
-    return `<h1>Pathways</h1>
-      <ul class="list">${A.map((a) => `<li><a href="#/algo/${a.id}"><span>${esc(a.title)}<span class="sub">${esc(a.short)}</span></span></a></li>`).join("")}</ul>`;
+    return head("Pathways", "Step through an algorithm one decision at a time") +
+      `<ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>`;
   }
   function algoView(id, pathStr) {
     const a = byId(A, id);
     if (!a) return notFound();
     const path = pathStr ? pathStr.split(",").filter((n) => a.nodes[n]) : [a.start];
     if (!path.length) path.push(a.start);
-    const curId = path[path.length - 1];
-    const node = a.nodes[curId];
+    const node = a.nodes[path[path.length - 1]];
     const trail = path.map((n, i) => i < path.length - 1 ? `<a href="#/algo/${a.id}/${path.slice(0, i + 1).join(",")}">${esc(a.nodes[n].title)}</a>` : `<strong>${esc(a.nodes[n].title)}</strong>`).join(" › ");
-    const opts = (node.options || []).map((o) => `<a class="btn secondary" href="#/algo/${a.id}/${path.concat(o.next).join(",")}">${esc(o.label)} →</a>`).join("");
-    return `<h1>${esc(a.title)}</h1>
-      <div class="chips">${statusChip(a.status)}</div>
-      ${bmButton("algo:" + a.id)}
-      <div class="path-trail" style="margin-top:.6rem">${trail}</div>
+    const opts = (node.options || []).map((o) => `<a class="btn secondary" href="#/algo/${a.id}/${path.concat(o.next).join(",")}"><span>${esc(o.label)}</span><span aria-hidden="true">→</span></a>`).join("");
+    return head(a.title, a.short, `<div class="chips">${statusChip(a.status)}</div>${bmButton("algo:" + a.id)}`) + `
+      <div class="path-trail">${trail}</div>
       <div class="card path-node"><h2>${esc(node.title)}</h2>${node.html}
         ${opts ? `<div class="path-opts">${opts}</div>` : `<p class="muted"><strong>End of pathway.</strong></p>`}
       </div>
@@ -222,10 +280,11 @@
       const [type, id] = k.split(":");
       const src = type === "module" ? byId(M, id) : type === "tool" ? byId(C, id) : byId(A, id);
       if (!src) return "";
-      const label = type === "module" ? "Module" : type === "tool" ? "Tool" : "Pathway";
-      return `<li><a href="#/${type}/${id}"><span>${esc(src.title)}<span class="sub">${label}</span></span></a></li>`;
+      const [ico, label] = type === "module" ? ["book", "Module"] : type === "tool" ? ["calc", "Tool"] : ["path", "Pathway"];
+      return row(`#/${type}/${id}`, ico, src.title, label);
     }).join("");
-    return `<h1>Saved</h1>${items ? `<ul class="list">${items}</ul>` : `<p class="muted">Tap ☆ Save on any module, tool or pathway to keep it here for quick access.</p>`}`;
+    return head("Saved", "Your bookmarks, for quick access at the bedside") +
+      (items ? `<ul class="list">${items}</ul>` : `<p class="muted">Tap ☆ Save on any module, tool or pathway to keep it here.</p>`);
   }
 
   /* ---------- search ---------- */
@@ -249,42 +308,45 @@
     terms.forEach((t) => { if (t.length > 1) s = s.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`); });
     return s;
   }
-  function search(q) {
+  const KIND_ICO = { Module: "book", Section: "book", Tool: "calc", Pathway: "path", Question: "quiz" };
+  function searchResults(q) {
     if (!index) buildIndex();
     const terms = (q || "").toLowerCase().split(/\s+/).filter(Boolean);
-    let results = "";
-    if (terms.length) {
-      const hits = index.map((it) => {
-        const hay = (it.title + " " + it.text).toLowerCase();
-        if (!terms.every((t) => hay.includes(t))) return null;
-        const score = terms.reduce((n, t) => n + (it.title.toLowerCase().includes(t) ? 3 : 1), 0);
-        return { it, score };
-      }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 30);
-      results = hits.length ? `<ul class="list">${hits.map(({ it }) => `<li><a href="${it.href}"><span>${esc(it.title)}<span class="sub">${it.kind} · <span class="search-hit">${snippet(it.text, terms)}</span></span></span></a></li>`).join("")}</ul>`
-        : `<p class="muted">No results for "${esc(q)}".</p>`;
-    }
-    return `<h1>Search</h1>
-      <form id="searchForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Search modules, tools, pathways, questions" aria-label="Search" autofocus></form>
-      <div id="searchResults" style="margin-top:1rem">${results}</div>`;
+    if (!terms.length) return "";
+    const hits = index.map((it) => {
+      const hay = (it.title + " " + it.text).toLowerCase();
+      if (!terms.every((t) => hay.includes(t))) return null;
+      return { it, score: terms.reduce((n, t) => n + (it.title.toLowerCase().includes(t) ? 3 : 1), 0) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 30);
+    return hits.length
+      ? `<ul class="list">${hits.map(({ it }) => `<li><a href="${it.href}"><span class="ico">${icon(KIND_ICO[it.kind])}</span><span class="txt">${esc(it.title)}<span class="sub">${it.kind} · <span class="search-hit">${snippet(it.text, terms)}</span></span></span></a></li>`).join("")}</ul>`
+      : `<p class="muted">No results for "${esc(q)}".</p>`;
+  }
+  function search(q) {
+    return head("Search") + `
+      <form id="searchForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Search modules, tools, pathways, questions" aria-label="Search"></form>
+      <div id="searchResults" style="margin-top:1rem">${searchResults(q)}</div>`;
   }
 
   /* ---------- about ---------- */
   function about() {
     const reviewed = M.filter((m) => m.status === "reviewed").length;
-    return `<h1>About</h1>
-      <p>NeuroCrit Learn is an educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness in India.</p>
+    return head("About", APP) + `
+      <p>An educational resource for trainees, nurses, advanced practice providers and consultants caring for patients with acute neurological illness in India.</p>
       <h2>Review status</h2>
       <p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>
       <h2>Disclaimer</h2>
-      <p>For education only. This app does not provide medical advice, does not replace clinical judgement, and is not a substitute for institutional protocols or the full guidelines cited. Verify all drug doses against the current product information and your local formulary.</p>
+      <p>For education only. This toolkit does not provide medical advice, does not replace clinical judgement, and is not a substitute for institutional protocols or the full guidelines cited. Verify all drug doses against the current product information and your local formulary.</p>
       <h2>Privacy</h2>
-      <p>The app does not collect names, logins, email addresses or patient information. Quiz progress, answers, bookmarks and text size are stored only in this browser on this device; clearing browser data removes them.</p>
-      <p>To understand how the app is used, it records anonymous counts in Google Firebase: the number of times the app is opened, which sections are viewed, and the device's time-zone setting (for example, Asia/Kolkata). No cookies or advertising identifiers are used, and the counts cannot be linked to you. As with any website, Google's servers receive your connection details to record the count.</p>
+      <p>The toolkit does not collect names, logins, email addresses or patient information. Quiz progress, answers, bookmarks, reading progress and text size are stored only in this browser on this device; clearing browser data removes them.</p>
+      <p>To understand how the toolkit is used, it records anonymous counts in Google Firebase: the number of times it is opened, which sections are viewed, and the device's time-zone setting (for example, Asia/Kolkata). No cookies or advertising identifiers are used, and the counts cannot be linked to you. As with any website, Google's servers receive your connection details to record the count.</p>
       <h2>Offline use</h2>
-      <p>After the first visit, the app works without an internet connection. To install it, choose <em>Add to Home screen</em> or <em>Install app</em> from the browser menu.</p>
+      <p>After the first visit, the toolkit works without an internet connection. To install it, choose <em>Add to Home screen</em> or <em>Install app</em> from the browser menu.</p>
+      <h2>Credits</h2>
+      <p class="muted">Typeface: Mukta by Ek Type, SIL Open Font License 1.1.</p>
       <div class="btn-row"><button class="btn small secondary" id="showDisclaimer">Show the first-launch notice</button></div>`;
   }
-  function notFound() { return `<h1>Not found</h1><p><a href="#/">Go home</a></p>`; }
+  function notFound() { return head("Not found") + `<p><a href="#/">Go home</a></p>`; }
 
   /* ---------- router ---------- */
   function parse() {
@@ -297,21 +359,25 @@
     const { parts, params } = parse();
     const [a, b, c] = parts;
     let html, tab = "", after = null;
+    if (readObs) { readObs.disconnect(); readObs = null; }
     switch (a) {
       case undefined: html = home(); break;
       case "learn": html = learn(); tab = "learn"; break;
       case "module": html = moduleView(b); tab = "learn";
-        after = () => { const s = params.get("s"); if (s != null) { const el = $("#s" + s); if (el) el.scrollIntoView(); } };
+        after = () => {
+          if (byId(M, b)) watchReading(b);
+          const s = params.get("s"); if (s != null) { const el = $("#s" + s); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
+        };
         break;
       case "quiz": tab = "quiz";
         if (!b) { session = null; html = quizMenu(); } else html = quizRun(b);
         break;
       case "tools": html = tools(); tab = "tools"; break;
-      case "tool": html = toolView(b); tab = "tools"; after = () => { const cc = byId(C, b); if (cc) recalc(cc); }; break;
+      case "tool": html = toolView(b); tab = "tools"; after = () => { const cc = byId(C, b); if (cc) recalc(cc); window.scrollTo(0, 0); }; break;
       case "algo": html = b ? algoView(b, c) : algoList(); tab = "algo"; break;
       case "saved": html = saved(); tab = "saved"; break;
       case "search": html = search(params.get("q"));
-        after = () => { const i = $("#searchForm input", view); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+        after = () => { const i = $("#searchForm input", view); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ignore */ } } };
         break;
       case "about": html = about(); break;
       default: html = notFound();
@@ -321,7 +387,7 @@
     document.querySelectorAll(".bottomnav a").forEach((n) => n.classList.toggle("active", n.dataset.tab === tab));
     $("#backBtn").hidden = !a || (["learn", "quiz", "tools", "algo", "saved"].includes(a) && !b);
     const h1 = $("h1", view);
-    document.title = (h1 && a ? h1.textContent + " · " : "") + "NeuroCrit Learn";
+    document.title = (h1 && a ? h1.textContent + " · " : "") + APP;
     if (after) after(); else if (!(a === "algo" && c)) window.scrollTo(0, 0);
     if (a === "algo" && c) { const n = $(".path-node", view); if (n) n.scrollIntoView({ block: "nearest" }); }
   }
@@ -346,7 +412,7 @@
       const c = byId(C, parse().parts[1]);
       const f = seg.dataset.f, v = JSON.parse(seg.dataset.v);
       calcState[f] = v;
-      seg.parentElement.querySelectorAll("button").forEach((b) => { const on = b === seg; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      seg.parentElement.querySelectorAll("button").forEach((x) => { const on = x === seg; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
       return recalc(c);
     }
     if (e.target.id === "calcReset") { render(); }
@@ -361,8 +427,7 @@
   view.addEventListener("submit", (e) => {
     if (e.target.id === "homeSearch" || e.target.id === "searchForm") {
       e.preventDefault();
-      const q = new FormData(e.target).get("q");
-      location.hash = "#/search?q=" + encodeURIComponent(q);
+      location.hash = "#/search?q=" + encodeURIComponent(new FormData(e.target).get("q"));
     }
   });
   let searchTimer;
@@ -372,8 +437,7 @@
       searchTimer = setTimeout(() => {
         const q = e.target.value;
         history.replaceState(null, "", "#/search?q=" + encodeURIComponent(q));
-        const tmp = document.createElement("div"); tmp.innerHTML = search(q);
-        $("#searchResults").innerHTML = $("#searchResults", tmp).innerHTML;
+        $("#searchResults").innerHTML = searchResults(q);
       }, 200);
     }
   });
@@ -400,7 +464,7 @@
     wrap.className = "modal-back";
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlgT">
       <h2 id="dlgT" style="margin-top:0">Before you start</h2>
-      <p>NeuroCrit Learn is for <strong>education</strong>. It does not replace clinical judgement, senior advice, or your hospital's protocols.</p>
+      <p>The ${APP} is for <strong>education</strong>. It does not replace clinical judgement, senior advice, or your hospital's protocols.</p>
       <p>Verify every drug dose against current product information and your local formulary. Some content is still a <strong>draft</strong> awaiting faculty review and is labelled as such.</p>
       <p class="muted">No personal or patient data is collected. Your progress stays on this device; only anonymous usage counts are recorded (see About).</p>
       <div class="btn-row"><button class="btn" id="dlgOk">I understand</button></div></div>`;
@@ -414,8 +478,8 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
-  // When previewed on claude.ai, keep the current screen across page reloads.
   render();
+  // When previewed on claude.ai, keep the current screen across page reloads.
   const hot = window.claude && window.claude.hot;
   if (hot) {
     try {

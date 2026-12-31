@@ -3,23 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NeuroCrit Learn</title>
-  <meta name="claude:search" content="A mobile-first neurocritical care learning app with topic modules, practice quizzes, bedside calculators and step-through clinical pathways. Users read short modules, answer multiple-choice questions, enter values into calculators and tap through algorithms. Teal header, bottom tab bar, card lists. Similar to a medical education or clinical reference app.">
-
-  <meta name="description" content="Neurocritical care learning: topic modules, quizzes, bedside calculators and algorithms. Works offline.">
-  <meta name="theme-color" content="#0f4c5c">
+  <title>Neurocritical Care Educational Toolkit</title>
+  <meta name="claude:search" content="A mobile-first neurocritical care educational toolkit with topic modules, practice quizzes, bedside calculators and step-through clinical pathways. Users read short modules, answer multiple-choice questions, enter values into calculators and tap through algorithms. Deep indigo and marigold colours with an illustrated brain header and a bottom tab bar. Similar to a medical education or clinical reference app.">
+  <meta name="description" content="Neurocritical care learning for India: topic modules, quizzes, bedside calculators and pathways. Works offline.">
+  <meta name="theme-color" content="#1d2459">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/mukta-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/mukta-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn" id="backBtn" aria-label="Back" hidden>&#8592;</button>
-    <a href="#/" class="brand">NeuroCrit <span>Learn</span></a>
+    <button class="icon-btn" id="backBtn" aria-label="Back" hidden>
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <a href="#/" class="brand">Neurocritical Care<span>Educational Toolkit</span></a>
     <div class="topbar-actions">
       <button class="icon-btn" id="textSizeBtn" aria-label="Change text size" title="Text size">A<small>A</small></button>
-      <a class="icon-btn" href="#/search" aria-label="Search" title="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
+      <a class="icon-btn" href="#/search" aria-label="Search" title="Search">
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      </a>
     </div>
   </header>
 
@@ -28,11 +33,11 @@
   <main id="view" tabindex="-1" aria-live="polite"></main>
 
   <nav class="bottomnav" aria-label="Sections">
-    <a href="#/learn" data-tab="learn"><span class="ico">&#128214;</span>Learn</a>
-    <a href="#/quiz" data-tab="quiz"><span class="ico">&#10003;</span>Quiz</a>
-    <a href="#/tools" data-tab="tools"><span class="ico">&#8721;</span>Tools</a>
-    <a href="#/algo" data-tab="algo"><span class="ico">&#10132;</span>Pathways</a>
-    <a href="#/saved" data-tab="saved"><span class="ico">&#9733;</span>Saved</a>
+    <a href="#/learn" data-tab="learn" data-ico="book">Learn</a>
+    <a href="#/quiz" data-tab="quiz" data-ico="quiz">Quiz</a>
+    <a href="#/tools" data-tab="tools" data-ico="calc">Tools</a>
+    <a href="#/algo" data-tab="algo" data-ico="path">Pathways</a>
+    <a href="#/saved" data-tab="saved" data-ico="star">Saved</a>
   </nav>
 
   <!-- Content (plain scripts so the app also opens from file:// for local review) -->

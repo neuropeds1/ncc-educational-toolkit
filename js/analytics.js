@@ -1,4 +1,4 @@
-/*
+﻿/*
   ANONYMOUS USAGE COUNTER (Firebase Firestore), modelled on the EVD toolkit's visitor counter.
   ------------------------------------------------------------------------------------------
   Off until FIREBASE_CONFIG is filled in. Counts are written to one document, Stats/usage:
@@ -13,8 +13,8 @@
   const FIREBASE_CONFIG = null;
   /* Example:
   const FIREBASE_CONFIG = {
-    apiKey: "...", authDomain: "neurocrit-learn.firebaseapp.com", projectId: "neurocrit-learn",
-    storageBucket: "neurocrit-learn.firebasestorage.app", messagingSenderId: "...", appId: "..."
+    apiKey: "...", authDomain: "ncc-educational-toolkit.firebaseapp.com", projectId: "ncc-educational-toolkit",
+    storageBucket: "ncc-educational-toolkit.firebasestorage.app", messagingSenderId: "...", appId: "..."
   };
   */
   window.NCC = window.NCC || {};
