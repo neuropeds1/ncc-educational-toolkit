@@ -393,3 +393,24 @@ ol.pearl-list li.today { background: #fff4d6; border-radius: 8px; padding: .4rem
   .note-example { background: var(--card); border-color: #3a3f63; }
   .say { background: var(--card); }
 }
+
+/* Branching scenario: bedside monitor, feedback, score */
+.monitor { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .4rem; background: #0b0e24; border-radius: 12px; padding: .6rem; margin: .8rem 0; }
+.vital { background: #151a3d; border-radius: 8px; padding: .4rem .55rem; color: #cfd3f5; min-height: 4.1rem; }
+.vital span { display: block; font-size: .72em; letter-spacing: .05em; text-transform: uppercase; opacity: .85; }
+.vital b { display: block; font-size: 1.35em; line-height: 1.15; color: #7ef0a0; font-variant-numeric: tabular-nums; }
+.vital b i { font-style: normal; font-size: .6em; margin-left: .2rem; vertical-align: middle; }
+.vital small { font-size: .7em; opacity: .7; }
+.vital.icp b { color: #ffd166; } .vital.cpp b { color: #9ad1ff; } .vital.spo2 b { color: #8ce8ff; }
+.vital.pupils { grid-column: span 2; } .vital.pupils b { font-size: .95em; color: #fff; }
+.vital.worse { box-shadow: inset 0 0 0 2px #ff6b5a; } .vital.worse i { color: #ff6b5a; }
+.vital.better { box-shadow: inset 0 0 0 2px #4fd18b; } .vital.better i { color: #4fd18b; }
+.vital.changed { box-shadow: inset 0 0 0 2px #ffd166; }
+.callout.fb.good { border-left-color: #2f9e5b; } .callout.fb.good .tag { background: #2f9e5b; color: #fff; }
+.callout.fb.ok { border-left-color: var(--marigold); } .callout.fb.ok .tag { background: var(--marigold); color: #1d2459; }
+.callout.fb.poor { border-left-color: #c92a2a; } .callout.fb.poor .tag { background: #c92a2a; color: #fff; }
+.score-card { display: flex; align-items: center; gap: 1rem; background: var(--indigo); color: #fff; border-radius: var(--radius); padding: 1rem 1.2rem; margin-top: 1rem; }
+.score-card b { font-size: 2rem; color: var(--marigold); white-space: nowrap; flex-shrink: 0; }
+ol.review li { margin-bottom: .7rem; } ol.review li.poor b { color: #c92a2a; }
+.callout.fb { background: var(--card, #fff); border: 1px solid #e3dccb; border-left-width: 6px; }
+.callout.fb .tag { display: inline-block; border-radius: 6px; padding: .1rem .5rem; font-weight: 700; font-size: .8em; }

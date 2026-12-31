@@ -9,6 +9,97 @@ NCC.algorithms = [
 
 /* ------------------------------------------------------------------ */
 {
+  id: "icp-sim", kind: "scenario", title: "Crisis scenario: an ICP crisis at night", module: "case-tbi",
+  short: "Manage a sudden rise in ICP in a patient with severe TBI: choose, see the monitor respond, get feedback and a score",
+  status: "draft", pmid: "31659383",
+  start: "call",
+  nodes: {
+    call: { title: "02:10, night of day 2",
+      vitals: { icp: 30, cpp: 58, map: 88, hr: 96, spo2: 97, etco2: 38, temp: "37.8", na: 146, pupils: "3 mm equal, brisk" },
+      html: `<p>You are the night resident. Mr A (34, severe TBI, right frontotemporal contusions, ICP monitor; see the <a href="#/module/case-tbi">case</a>) has been stable all evening. The nurse calls: <strong>"His ICP has been 30 for six minutes."</strong></p>`,
+      options: [
+        { label: "Go to the bedside now: check the transducer and waveform, and look for a cause", next: "bedside", score: 2,
+          feedback: "Right. First confirm the number is real and look for a simple, reversible cause. Most ICP rises at night have one." },
+        { label: "Order mannitol 1 g/kg by phone and review in the morning", next: "bedside", score: 0,
+          feedback: "Osmotherapy may be needed, but not before you have seen the patient. A sustained ICP rise needs a doctor at the bedside: an artefact, a kinked tube, a seizure or a new haematoma would all be missed by a phone order." },
+        { label: "Ask the nurse to hyperventilate him to an EtCO₂ of 25", next: "bedside", score: 0,
+          feedback: "Deep hyperventilation lowers ICP by narrowing cerebral vessels, which also cuts cerebral blood flow and can cause ischaemia. Keep it for impending herniation, briefly, as a bridge." }
+      ] },
+    bedside: { title: "At the bedside",
+      vitals: { icp: 31, cpp: 57, map: 88, hr: 104, spo2: 96, etco2: 41, temp: "37.8", na: 146, pupils: "3 mm equal, brisk" },
+      html: `<p>The waveform looks good and the transducer is level with the tragus. Mr A is coughing and biting on the tube; the ventilator is alarming for high pressure. His head has slipped to the right and the tube tie is tight around his neck. RASS −1. Propofol 30 µg/kg/min and fentanyl 50 µg/h are running.</p>`,
+      options: [
+        { label: "Head midline, loosen the tie, head of bed 30°; fentanyl bolus and increase sedation; check ventilator synchrony", next: "basics", score: 2,
+          feedback: "Good: these are the tier 0 and tier 1 basics. Venous outflow, pain, agitation and coughing are among the commonest causes of an ICP rise." },
+        { label: "Give a dose of rocuronium to stop the coughing", next: "basics", score: 0,
+          feedback: "Neuromuscular blockade is a tier 2 option. It hides seizures and the neurological exam. Treat the obvious causes first: position, pain, sedation and ventilator settings." },
+        { label: "Lie him flat to improve cerebral perfusion", next: "basics", score: 0,
+          feedback: "Lying flat raises ICP by reducing venous drainage. Keep the head of the bed at 30° with the neck straight." }
+      ] },
+    basics: { title: "Ten minutes later",
+      vitals: { icp: 25, cpp: 63, map: 88, hr: 92, spo2: 98, etco2: 37, temp: "37.8", na: 146, pupils: "3 mm equal, brisk" },
+      html: `<p>He is calmer, synchronous with the ventilator, and the cough has stopped. But the ICP stays at 24–26 mmHg for another 10 minutes. You check the latest blood gas: PaCO<sub>2</sub> 39 mmHg.</p>`,
+      options: [
+        { label: "Give a hypertonic saline bolus (for example 3% saline 250 mL) and check sodium in 2 hours", next: "settle", score: 2,
+          feedback: "Good. Hyperosmolar therapy is tier 1 for ICP above 22 mmHg that persists after the basics. Hypertonic saline also supports blood pressure." },
+        { label: "Give mannitol 20%, 0.5 g/kg", next: "diuresis", score: 2,
+          feedback: "Also a correct tier 1 choice. Mannitol causes a diuresis, so watch the blood pressure, fluid balance and osmolar gap." },
+        { label: "Start a barbiturate coma", next: "basics", score: 0,
+          feedback: "Barbiturates are tier 3 rescue therapy, for ICP that stays high despite tiers 1 and 2. They cause hypotension and remove the neurological exam for days." }
+      ] },
+    diuresis: { title: "Forty minutes after mannitol",
+      vitals: { icp: 18, cpp: 50, map: 68, hr: 112, spo2: 98, etco2: 36, temp: "37.8", na: 148, pupils: "3 mm equal, brisk" },
+      html: `<p>ICP has fallen to 18 mmHg. But he has passed 900 mL of urine, his heart rate is rising and MAP has fallen to 68 mmHg. CPP is now 50 mmHg.</p>`,
+      options: [
+        { label: "Give an isotonic fluid bolus to replace the losses and increase norepinephrine to keep CPP above 60", next: "settle", score: 2,
+          feedback: "Right. Low CPP is as harmful as high ICP. Replace the mannitol diuresis and support MAP to keep CPP at 60–70 mmHg." },
+        { label: "Accept it: the ICP is now normal", next: "settle", score: 0,
+          feedback: "A normal ICP with a CPP of 50 still means poor brain perfusion. CPP = MAP − ICP: treat the falling MAP." }
+      ] },
+    settle: { title: "03:30: a new change",
+      vitals: { icp: 34, cpp: 50, map: 84, hr: 64, spo2: 97, etco2: 37, temp: "37.9", na: 149, pupils: "R 5 mm sluggish, L 3 mm brisk" },
+      html: `<p>The ICP settled for about 40 minutes. Now it has risen to 34 mmHg. The nurse calls you back: <strong>his right pupil is 5 mm and sluggish</strong>. His heart rate has slowed to 64.</p>`,
+      options: [
+        { label: "Treat as herniation: osmotic bolus, brief hyperventilation as a bridge, call neurosurgery and go for an urgent CT", next: "ct", score: 2,
+          feedback: "Correct. A new unilateral dilated pupil with a rising ICP is herniation until proven otherwise. Treat it now and look for a surgical cause." },
+        { label: "Increase the sedation and recheck the pupils in 30 minutes", next: "late", score: 0,
+          feedback: "This is an emergency. Waiting 30 minutes with a new dilated pupil risks irreversible brainstem injury." },
+        { label: "Book a CT for the morning list", next: "late", score: 0,
+          feedback: "A new pupil change needs an urgent scan and an urgent neurosurgical review, not a morning scan." }
+      ] },
+    late: { title: "03:55",
+      vitals: { icp: 42, cpp: 40, map: 82, hr: 52, spo2: 97, etco2: 38, temp: "37.9", na: 149, pupils: "R 6 mm fixed, L 3 mm brisk" },
+      html: `<p>The nurse calls again: the right pupil is now 6 mm and does not react. ICP 42 mmHg. He is bradycardic and hypertensive for his baseline.</p>`,
+      options: [
+        { label: "Treat as herniation now: osmotic bolus, brief hyperventilation, neurosurgery and an urgent CT", next: "ct", score: 2,
+          feedback: "The right actions now. The delay was scored at the step before: escalate at the first pupil change, not the second." }
+      ] },
+    ct: { title: "Urgent CT",
+      vitals: { icp: 27, cpp: 58, map: 85, hr: 70, spo2: 99, etco2: 31, temp: "37.9", na: 152, pupils: "R 4 mm sluggish, L 3 mm brisk" },
+      html: `<p>After 23.4% saline and brief hyperventilation (EtCO<sub>2</sub> 31), the right pupil is a little smaller and ICP has fallen to 27 mmHg. CT shows the right temporal contusion has grown from 22 to 38 mL, with midline shift 9 mm and effaced basal cisterns. The neurosurgeon is on the phone.</p>`,
+      options: [
+        { label: "Agree on emergency surgery; keep tier 1 measures going and CPP above 60 for transfer; stop hyperventilating once he is in theatre", next: "end", score: 2,
+          feedback: "Correct. An expanding mass lesion with herniation needs surgery. Hyperventilation and osmotherapy are only a bridge." },
+        { label: "Start a barbiturate coma instead of surgery", next: "end", score: 0,
+          feedback: "Barbiturates are a rescue for refractory ICP without a surgical target. An expanding contusion with 9 mm of shift needs evacuation or decompression." }
+      ] },
+    end: { title: "Debrief",
+      vitals: { icp: 14, cpp: 68, map: 82, hr: 78, spo2: 99, etco2: 37, temp: "37.4", na: 150, pupils: "3 mm equal, brisk" },
+      html: `<p>Mr A had a right temporal decompression and evacuation of the contusion at 04:40. He returned with ICP 10–15 mmHg and equal pupils.</p>
+      <div class="callout pearl"><span class="tag">Key lessons</span><ul>
+        <li><strong>Go and see.</strong> Confirm the reading, then look for simple causes: position, the tube tie, pain, coughing, ventilator asynchrony, fever, seizures.</li>
+        <li><strong>Escalate in tiers.</strong> Basics, then sedation and hyperosmolar therapy, before tier 2 and 3 measures.</li>
+        <li><strong>Watch the CPP, not just the ICP.</strong> Mannitol can drop the blood pressure through diuresis.</li>
+        <li><strong>A new dilated pupil is an emergency</strong>: an osmotic bolus and brief hyperventilation as a bridge, urgent CT and neurosurgery.</li>
+        <li><strong>Hyperventilation is a bridge</strong>, not a treatment.</li>
+        <li>Write the event in the notes: times, numbers, treatments and responses.</li>
+      </ul></div>
+      <p>Review the <a href="#/algo/icp">tiered ICP pathway</a>, the <a href="#/tool/cpp">CPP calculator</a> and the <a href="#/tool/osm">osmolality calculator</a>.</p>` }
+  }
+},
+
+/* ------------------------------------------------------------------ */
+{
   id: "icp", title: "ICP crisis (tiered therapy)", module: "tbi",
   short: "SIBICC-based tiered management of raised ICP in TBI",
   status: "draft", pmid: "31659383",

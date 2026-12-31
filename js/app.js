@@ -384,11 +384,62 @@
   /* ---------- pathways ---------- */
   function algoList() {
     return head("Pathways", "Step through an algorithm one decision at a time") +
-      `<ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>`;
+      `<ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, (a.kind === "scenario" ? "Scenario · " : "") + a.short)).join("")}</ul>`;
+  }
+  const VITALS = [
+    ["icp", "ICP", "mmHg", 1], ["cpp", "CPP", "mmHg", -1], ["map", "MAP", "mmHg", 0], ["hr", "HR", "/min", 0],
+    ["spo2", "SpO₂", "%", -1], ["etco2", "EtCO₂", "mmHg", 0], ["temp", "Temp", "°C", 1], ["na", "Na", "mmol/L", 0], ["pupils", "Pupils", "", 0]
+  ];
+  function vitalsHtml(v, prev) {
+    if (!v) return "";
+    return `<div class="monitor" role="group" aria-label="Bedside monitor">${VITALS.filter(([k]) => v[k] != null && v[k] !== "").map(([k, l, u, bad]) => {
+      const now = v[k], was = prev ? prev[k] : null, n = parseFloat(now), w = parseFloat(was);
+      let arrow = "", cls = "";
+      if (was != null && String(was) !== String(now)) {
+        if (isFinite(n) && isFinite(w)) { arrow = n > w ? "▲" : "▼"; if (bad) cls = (n > w) === (bad > 0) ? "worse" : "better"; }
+        else { arrow = "●"; cls = "changed"; }
+      }
+      return `<div class="vital ${k} ${cls}"><span>${esc(l)}</span><b>${esc(now)}<i>${arrow}</i></b>${u ? `<small>${esc(u)}</small>` : ""}</div>`;
+    }).join("")}</div>`;
+  }
+  function scenarioView(a, pathStr) {
+    const picks = (pathStr || "").split(",").filter((x) => x !== "").map(Number);
+    const steps = []; let cur = a.start;
+    for (const p of picks) {
+      const n = a.nodes[cur], o = n && n.options && n.options[p];
+      if (!o || !a.nodes[o.next]) break;
+      steps.push({ from: cur, opt: o, best: Math.max(...n.options.map((x) => x.score || 0)) });
+      cur = o.next;
+    }
+    const node = a.nodes[cur], last = steps[steps.length - 1];
+    const prevVitals = steps.length ? a.nodes[last.from].vitals : null;
+    const base = `#/algo/${a.id}/`, done = steps.map((s) => a.nodes[s.from].options.indexOf(s.opt));
+    const verdict = (s) => (s.opt.score >= s.best ? ["good", "Good choice"] : s.opt.score > 0 ? ["ok", "Partly right"] : ["poor", "Not the best choice"]);
+    const fb = last ? (() => { const [c, t] = verdict(last); return `<div class="callout fb ${c}"><span class="tag">${t}</span><p><strong>You chose:</strong> ${esc(last.opt.label)}</p>${last.opt.feedback ? `<p>${esc(last.opt.feedback)}</p>` : ""}</div>`; })() : "";
+    const opts = (node.options || []).map((o, i) => `<a class="btn secondary" href="${base}${done.concat(i).join(",")}"><span>${esc(o.label)}</span><span aria-hidden="true">→</span></a>`).join("");
+    let end = "";
+    if (!opts) {
+      const got = steps.reduce((t, s) => t + (s.opt.score || 0), 0), max = steps.reduce((t, s) => t + s.best, 0);
+      const pct = max ? Math.round((100 * got) / max) : 0;
+      end = `<div class="score-card"><b>${got} / ${max}</b><span>${pct >= 85 ? "Excellent crisis management" : pct >= 60 ? "Safe, with some points to review" : "Review the debrief and try again"}</span></div>
+        <h2>Your decisions</h2><ol class="review">${steps.map((s) => { const [c, t] = verdict(s); return `<li class="${c}"><b>${esc(a.nodes[s.from].title)}</b><br>${esc(s.opt.label)} <span class="chip ${c === "good" ? "reviewed" : "draft"}">${t} · ${s.opt.score || 0}/${s.best}</span>${s.opt.feedback && c !== "good" ? `<br><small>${esc(s.opt.feedback)}</small>` : ""}</li>`; }).join("")}</ol>`;
+    }
+    return head(a.title, a.short, `<div class="chips">${statusChip(a.status)}<span class="chip">Scenario</span></div>${bmButton("algo:" + a.id)}`) + `
+      ${a.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>A teaching simulation with a fictional patient, awaiting faculty review. Targets and doses follow the cited sources; follow your local protocol.</div>` : ""}
+      <p class="muted">Step ${steps.length + 1}${opts ? "" : " (end)"}</p>
+      ${fb}
+      ${vitalsHtml(node.vitals, prevVitals)}
+      <div class="card path-node"><h2>${esc(node.title)}</h2>${node.html}
+        ${opts ? `<p class="muted" style="margin-bottom:.3rem"><strong>What do you do?</strong></p><div class="path-opts">${opts}</div>` : ""}
+      </div>
+      ${end}
+      <div class="btn-row">${steps.length ? `<a class="btn small secondary" href="#/algo/${a.id}">Start again</a>` : ""}${steps.length && opts ? `<a class="btn small secondary" href="${base}${done.slice(0, -1).join(",")}">Go back one step</a>` : ""}<a class="btn small secondary" href="#/module/${a.module}">Read the module</a></div>
+      ${a.pmid ? `<p class="refs">Based on: ${cite(a.pmid)}</p>` : ""}`;
   }
   function algoView(id, pathStr) {
     const a = byId(A, id);
     if (!a) return notFound();
+    if (a.kind === "scenario") return scenarioView(a, pathStr);
     const path = pathStr ? pathStr.split(",").filter((n) => a.nodes[n]) : [a.start];
     if (!path.length) path.push(a.start);
     const node = a.nodes[path[path.length - 1]];

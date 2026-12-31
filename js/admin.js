@@ -254,11 +254,12 @@ function editPathway(a) {
       <div class="f"><label>Status</label><select id="pstatus"><option value="draft">Draft</option><option value="reviewed" ${a.status === "reviewed" ? "selected" : ""}>Faculty reviewed</option></select></div>
       <div class="f"><label>Source PMID</label><input type="text" id="ppmid" value="${esc(a.pmid || "")}"></div>
       <div class="f"><label>First step ID</label><input type="text" id="pstart" value="${esc(a.start)}"></div>
+      <div class="f"><label>Type</label><select id="pkind"><option value="">Pathway (step-through algorithm)</option><option value="scenario" ${a.kind === "scenario" ? "selected" : ""}>Branching scenario (scored)</option></select></div>
       <div class="f"><label>Order</label><input type="number" id="porder" value="${esc(a.order ?? 0)}"></div>
       <div class="f"><label>Visibility</label><div class="checks"><label><input type="checkbox" id="phidden" ${a.hidden ? "checked" : ""}> Hidden</label></div></div>
     </div>
     <div class="f"><label>One-line summary</label><input type="text" id="pshort" value="${esc(a.short)}"></div>
-    <div class="f"><label>Steps (JSON). Each step: "title", "html", and optional "options": [{"label": "...", "next": "stepId"}]. A step with no options is an end point.</label>
+    <div class="f"><label>Steps (JSON). Each step: "title", "html", and optional "options": [{"label": "...", "next": "stepId"}]. A step with no options is an end point. For a scenario, a step may also have "vitals": {"icp", "cpp", "map", "hr", "spo2", "etco2", "temp", "na", "pupils"}, and each option "feedback" (shown after the choice) and "score" (0 = harmful, 1 = partly right, 2 = best).</label>
       <textarea id="pnodes" rows="24">${esc(JSON.stringify(a.nodes, null, 2))}</textarea></div>
     <div class="sticky-save"><div class="btn-row"><button class="btn" id="check">Check steps</button><button class="btn" id="save">Save pathway</button>${isNew ? "" : `<button class="btn secondary" id="del">Delete pathway</button>`}</div><div id="msg"></div></div>`;
   const validate = () => {
@@ -281,7 +282,7 @@ function editPathway(a) {
     if (!slug(id)) return (msg.innerHTML = `<span class="err">ID must be 2–40 lowercase letters, numbers or hyphens.</span>`);
     if (isNew && data.pathways.some((x) => x.id === id)) return (msg.innerHTML = `<span class="err">That ID already exists.</span>`);
     if (v.err) return (msg.innerHTML = `<span class="err">${esc(v.err)}</span>`);
-    save("pathways", id, { title: $("#ptitle").value.trim(), short: $("#pshort").value.trim(), module: $("#pmod").value, status: $("#pstatus").value, pmid: $("#ppmid").value.trim() || null, start: v.start, order: Number($("#porder").value) || 0, hidden: $("#phidden").checked, nodes: v.nodes }, msg);
+    save("pathways", id, { kind: $("#pkind").value, title: $("#ptitle").value.trim(), short: $("#pshort").value.trim(), module: $("#pmod").value, status: $("#pstatus").value, pmid: $("#ppmid").value.trim() || null, start: v.start, order: Number($("#porder").value) || 0, hidden: $("#phidden").checked, nodes: v.nodes }, msg);
   };
   if (!isNew) twoTap($("#del"), "Tap again to delete permanently", async () => { await deleteDoc(doc(db, "pathways", a.id)); await loadAll(); listPathways(); });
 }

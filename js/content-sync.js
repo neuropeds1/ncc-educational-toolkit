@@ -87,10 +87,11 @@
       const nodes = {};
       Object.keys(a.nodes).forEach((k) => {
         const n = a.nodes[k] || {};
-        nodes[k] = { title: n.title || k, html: clean(n.html), options: (n.options || []).filter((o) => o && a.nodes[o.next]).map((o) => ({ label: o.label || "", next: o.next })) };
+        nodes[k] = { title: n.title || k, html: clean(n.html), options: (n.options || []).filter((o) => o && a.nodes[o.next]).map((o) => ({ label: o.label || "", next: o.next, feedback: o.feedback ? String(o.feedback) : "", score: Number(o.score) || 0 })) };
+        if (n.vitals && typeof n.vitals === "object") { const v = {}; ["icp", "cpp", "map", "hr", "spo2", "etco2", "temp", "na", "pupils"].forEach((x) => { if (n.vitals[x] != null && n.vitals[x] !== "") v[x] = String(n.vitals[x]).slice(0, 40); }); nodes[k].vitals = v; }
         if (!nodes[k].options.length) delete nodes[k].options;
       });
-      return { id: a.id, title: a.title || a.id, module: a.module || "", short: a.short || "", status: a.status === "reviewed" ? "reviewed" : "draft", pmid: a.pmid ? String(a.pmid) : null, start: a.start, nodes };
+      return { id: a.id, kind: a.kind === "scenario" ? "scenario" : "", title: a.title || a.id, module: a.module || "", short: a.short || "", status: a.status === "reviewed" ? "reviewed" : "draft", pmid: a.pmid ? String(a.pmid) : null, start: a.start, nodes };
     });
     return { modules, quiz, algorithms };
   }
