@@ -5,6 +5,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const view = $("#view");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const t = NCC.t;
   const strip = (html) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
 
   /* ---------- icons (line icons, stroke = currentColor) ---------- */
@@ -42,9 +43,12 @@
 
   const byId = (arr, id) => arr.find((x) => x.id === id);
   // Content can be replaced at runtime by a Firestore sync (js/content-sync.js); calculators are code.
-  let M = NCC.modules, Q = NCC.quiz, A = NCC.algorithms;
+  // M, Q, A are the content in the chosen language (see js/i18n.js); English is shown where no translation exists.
+  let M, Q, A;
   const C = NCC.calculators;
-  function refreshContent() { M = NCC.modules; Q = NCC.quiz; A = NCC.algorithms; index = null; buildMenu(); }
+  function localise() { M = NCC.modules.map(NCC.locModule); Q = NCC.quiz.map(NCC.locQuestion); A = NCC.algorithms.map(NCC.locPathway); }
+  localise();
+  function refreshContent() { localise(); index = null; buildMenu(); NCC.applyStaticText(); }
 
   /* ---------- bookmarks ---------- */
   const bm = {
@@ -54,16 +58,17 @@
   };
   function bmButton(key) {
     const on = bm.has(key);
-    return `<button class="bookmark ${on ? "on" : ""}" data-bm="${key}" aria-pressed="${on}">${on ? "★ Saved" : "☆ Save"}</button>`;
+    return `<button class="bookmark ${on ? "on" : ""}" data-bm="${key}" aria-pressed="${on}">${on ? t("★ Saved") : t("☆ Save")}</button>`;
   }
   view.addEventListener("click", (e) => {
     const b = e.target.closest("[data-bm]");
     if (!b) return;
     const on = bm.toggle(b.dataset.bm);
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "★ Saved" : "☆ Save";
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? t("★ Saved") : t("☆ Save");
   });
 
-  const statusChip = (s) => s === "reviewed" ? `<span class="chip reviewed">Faculty reviewed</span>` : `<span class="chip draft">Draft: pending review</span>`;
+  const statusChip = (s) => s === "reviewed" ? `<span class="chip reviewed">${t("Faculty reviewed")}</span>` : `<span class="chip draft">${t("Draft: pending review")}</span>`;
+  const enChip = (o) => (NCC.lang() !== "en" && !o._tr ? ` <span class="chip lang-en" title="${esc(t("Not yet translated; shown in English."))}">${t("English")}</span>` : "");
   // Full AMA reference from the library (js/citations.js), with the PMID linked to PubMed.
   const cite = (p, text) => (p || text ? NCC.citeHtml(p, text) : "");
   const head = (title, sub, extra) => `<div class="pagehead"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}${extra || ""}</div>`;
@@ -93,68 +98,69 @@
       const next = last.sections.findIndex((_, i) => !seen.includes(i));
       const pct = Math.round((100 * seen.length) / n);
       cont = next >= 0
-        ? `<a class="cont" href="#/module/${last.id}?s=${next}"><span class="chip draft">Continue</span><b>${esc(last.title)}</b><small>Section ${next + 1} of ${n} · ${esc(last.sections[next].h)}</small><div class="bar"><i style="width:${pct}%"></i></div></a>`
-        : `<a class="cont" href="#/quiz/${last.id}"><span class="chip draft">Finished reading</span><b>${esc(last.title)}</b><small>Test yourself: ${Q.filter((q) => q.topic === last.id).length} questions</small><div class="bar"><i style="width:100%"></i></div></a>`;
+        ? `<a class="cont" href="#/module/${last.id}?s=${next}"><span class="chip draft">${t("Continue")}</span><b>${esc(last.title)}</b><small>${t("Section {a} of {b}", { a: next + 1, b: n })} · ${esc(last.sections[next].h)}</small><div class="bar"><i style="width:${pct}%"></i></div></a>`
+        : `<a class="cont" href="#/quiz/${last.id}"><span class="chip draft">${t("Finished reading")}</span><b>${esc(last.title)}</b><small>${t("Test yourself: {n} questions", { n: Q.filter((q) => q.topic === last.id).length })}</small><div class="bar"><i style="width:100%"></i></div></a>`;
     } else {
-      cont = `<a class="cont" href="#/module/${M[0].id}"><span class="chip draft">Start here</span><b>${esc(M[0].title)}</b><small>${esc(M[0].short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
+      cont = `<a class="cont" href="#/module/${M[0].id}"><span class="chip draft">${t("Start here")}</span><b>${esc(M[0].title)}</b><small>${esc(M[0].short)}</small><div class="bar"><i style="width:0%"></i></div></a>`;
     }
     const qd = todaysQuestion();
     const st = quizStats();
     const featured = ["gcs", "cpp", "ichscore", "osm", "sodium", "sedose"].map((id) => byId(C, id)).filter(Boolean);
     return `
-      <div class="hero"><small>Welcome</small><h1>Learn <em>neurocritical</em> care, anywhere</h1>${BRAIN}</div>
+      <div class="hero"><small>${t("Welcome")}</small><h1>${t("Learn <em>neurocritical</em> care, anywhere")}</h1>${BRAIN}</div>
       <div class="hub-top">
         ${cont}
-        ${qd ? `<a class="qod" href="#/quiz/qod"><b>Question of the day</b><span>${esc(qd.stem)}</span><em>Tap to answer</em></a>` : ""}
+        ${qd ? `<a class="qod" href="#/quiz/qod"><b>${t("Question of the day")}</b><span>${esc(qd.stem)}</span><em>${t("Tap to answer")}</em></a>` : ""}
       </div>
       <div class="grid">
-        <a class="tile" href="#/learn">${icon("book")}<span><b>Learn</b><small>${M.length} modules</small></span></a>
-        <a class="tile" href="#/quiz">${icon("quiz")}<span><b>Quiz</b><small>${st.seen}/${Q.length} answered</small></span></a>
-        <a class="tile" href="#/tools">${icon("calc")}<span><b>Tools</b><small>${C.length} calculators</small></span></a>
-        <a class="tile" href="#/algo">${icon("path")}<span><b>Pathways</b><small>${A.length} algorithms</small></span></a>
+        <a class="tile" href="#/learn">${icon("book")}<span><b>${t("Learn")}</b><small>${t("{n} modules", { n: M.length })}</small></span></a>
+        <a class="tile" href="#/quiz">${icon("quiz")}<span><b>${t("Quiz")}</b><small>${t("{a}/{b} answered", { a: st.seen, b: Q.length })}</small></span></a>
+        <a class="tile" href="#/tools">${icon("calc")}<span><b>${t("Tools")}</b><small>${t("{n} calculators", { n: C.length })}</small></span></a>
+        <a class="tile" href="#/algo">${icon("path")}<span><b>${t("Pathways")}</b><small>${t("{n} algorithms", { n: A.length })}</small></span></a>
       </div>
 
-      <h2 class="hub-h">Start here</h2>
-      <p class="hub-sub">Core topics in neurocritical care</p>
+      <h2 class="hub-h">${t("Start here")}</h2>
+      <p class="hub-sub">${t("Core topics in neurocritical care")}</p>
       <ul class="list">${M.map((m) => row(`#/module/${m.id}`, "book", m.title, m.short)).join("")}</ul>
 
-      <h2 class="hub-h">Bedside tools</h2>
-      <p class="hub-sub">Calculators that work offline</p>
+      <h2 class="hub-h">${t("Bedside tools")}</h2>
+      <p class="hub-sub">${t("Calculators that work offline")}</p>
       <div class="grid tools-grid">${featured.map((c) => `<a class="tile small" href="#/tool/${c.id}">${icon("calc")}<span><b>${esc(c.title)}</b></span></a>`).join("")}</div>
-      <p><a href="#/tools">All ${C.length} tools ›</a></p>
+      <p><a href="#/tools">${t("All {n} tools ›", { n: C.length })}</a></p>
 
-      <h2 class="hub-h">Pathways</h2>
-      <p class="hub-sub">Step through a decision, one question at a time</p>
+      <h2 class="hub-h">${t("Pathways")}</h2>
+      <p class="hub-sub">${t("Step through a decision, one question at a time")}</p>
       <ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>
 
-      <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="Search: nimodipine, ICP, reversal…" aria-label="Search"></form>
-      <div class="callout draft" style="margin-top:1rem"><span class="tag">Educational use</span>
-        This toolkit supports learning. It does not replace clinical judgement or your institution's protocols. Content marked Draft has not yet been faculty reviewed.</div>
+      <form id="homeSearch" class="search-home" role="search"><input type="search" name="q" placeholder="${esc(t("Search: nimodipine, ICP, reversal…"))}" aria-label="${esc(t("Search"))}"></form>
+      <div class="callout draft" style="margin-top:1rem"><span class="tag">${t("Educational use")}</span>
+        ${t("This toolkit supports learning. It does not replace clinical judgement or your institution's protocols. Content marked Draft has not yet been faculty reviewed.")}</div>
       <div class="site-stats" id="siteStats" aria-live="polite"></div>
-      <footer class="page-foot"><a href="#/about">About, sources and disclaimer</a></footer>`;
+      <footer class="page-foot"><a href="#/about">${t("About, sources and disclaimer")}</a></footer>`;
   }
 
   const groups = () => [...new Set(M.map((m) => m.group || "Topics"))];
   function learn() {
-    return head("Learn", "Short topic modules") + groups().map((g) =>
+    return head(t("Learn"), t("Short topic modules")) + groups().map((g) =>
       `<div class="section-label">${esc(g)}</div><ul class="list">${M.filter((m) => (m.group || "Topics") === g).map((m) => {
         const r = readOf(m.id).length;
-        return row(`#/module/${m.id}`, "book", m.title, m.short + (r ? ` · ${r}/${m.sections.length} sections read` : ""));
+        return row(`#/module/${m.id}`, "book", m.title, m.short + (r ? " · " + t("{a}/{b} sections read", { a: r, b: m.sections.length }) : ""));
       }).join("")}</ul>`).join("");
   }
 
   /* ---------- menu column (desktop) / drawer (phone), built from content like the EVD toolkit sidebar ---------- */
   function buildMenu() {
     const link = (href, ico, text) => `<a href="${href}" data-href="${href}">${icon(ico)}<span>${esc(text)}</span></a>`;
-    const sec = (title, items, open) => `<details ${open ? "open" : ""}><summary>${esc(title)}</summary>${items}</details>`;
+    const sec = (title, items, open, key) => `<details data-key="${esc(key || title)}" ${open ? "open" : ""}><summary>${esc(title)}</summary>${items}</details>`;
     const open = store.get("menuOpen", null);
     const isOpen = (t, d) => (open && t in open ? open[t] : d);
-    let html = link("#/", "home", "Home");
-    groups().forEach((g) => { html += sec(g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true)); });
-    html += sec("Practice", link("#/quiz", "quiz", "Quiz") + link("#/quiz/qod", "quiz", "Question of the day") + link("#/quiz/missed", "quiz", "Review missed"), isOpen("Practice", true));
-    html += sec("Bedside tools", C.map((c) => link(`#/tool/${c.id}`, "calc", c.title)).join(""), isOpen("Bedside tools", false));
-    html += sec("Pathways", A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true));
-    html += sec("More", link("#/saved", "star", "Saved") + link("#/refs", "refs", "References") + link("#/about", "info", "About"), isOpen("More", true));
+    let html = link("#/", "home", t("Home"));
+    groups().forEach((g) => { html += sec(g === "Topics" ? t("Topics") : g, M.filter((m) => (m.group || "Topics") === g).map((m) => link(`#/module/${m.id}`, "book", m.title)).join(""), isOpen(g, true), g); });
+    html += sec(t("Practice"), link("#/quiz", "quiz", t("Quiz")) + link("#/quiz/qod", "quiz", t("Question of the day")) + link("#/quiz/missed", "quiz", t("Review missed")), isOpen("Practice", true), "Practice");
+    html += sec(t("Bedside tools"), C.map((c) => link(`#/tool/${c.id}`, "calc", c.title)).join(""), isOpen("Bedside tools", false), "Bedside tools");
+    html += sec(t("Pathways"), A.map((a) => link(`#/algo/${a.id}`, "path", a.title)).join(""), isOpen("Pathways", true), "Pathways");
+    html += sec(t("More"), link("#/saved", "star", t("Saved")) + link("#/refs", "refs", t("References")) + link("#/about", "info", t("About")), isOpen("More", true), "More");
+    html += `<div class="lang-switch" role="group" aria-label="${esc(t("Language"))}"><span>${esc(t("Language"))}</span>${Object.keys(NCC.LANGS).map((l) => `<button type="button" data-lang="${l}" class="${NCC.lang() === l ? "on" : ""}" aria-pressed="${NCC.lang() === l}">${esc(NCC.LANGS[l].name)}</button>`).join("")}</div>`;
     $("#sideMenu").innerHTML = html;
     markMenu();
   }
@@ -171,7 +177,7 @@
   }
   $("#sideMenu").addEventListener("toggle", (e) => {
     const d = e.target.closest("details"); if (!d) return;
-    const o = store.get("menuOpen", {}) || {}; o[d.querySelector("summary").textContent] = d.open; store.set("menuOpen", o);
+    const o = store.get("menuOpen", {}) || {}; o[d.dataset.key || d.querySelector("summary").textContent] = d.open; store.set("menuOpen", o);
   }, true);
   function setDrawer(open) {
     document.body.classList.toggle("drawer-open", open);
@@ -181,7 +187,22 @@
   }
   $("#menuBtn").addEventListener("click", () => setDrawer(!$("#side").classList.contains("open")));
   $("#scrim").addEventListener("click", () => setDrawer(false));
-  $("#side").addEventListener("click", (e) => { if (e.target.closest("a")) setDrawer(false); });
+  $("#side").addEventListener("click", (e) => {
+    const lb = e.target.closest("[data-lang]");
+    if (lb) { switchLang(lb.dataset.lang); return; }
+    if (e.target.closest("a")) setDrawer(false);
+  });
+  function switchLang(l) {
+    if (l === NCC.lang()) return;
+    NCC.setLang(l); session = null; refreshContent(); updateLangBtn(); render();
+  }
+  function updateLangBtn() {
+    const b = $("#langBtn"); if (!b) return;
+    const other = NCC.lang() === "en" ? "hi" : "en";
+    b.textContent = NCC.LANGS[other].short; b.title = b.ariaLabel = NCC.LANGS[other].name;
+  }
+  if ($("#langBtn")) $("#langBtn").addEventListener("click", () => switchLang(NCC.lang() === "en" ? "hi" : "en"));
+  updateLangBtn(); NCC.applyStaticText();
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
   $("#sideSearch").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -196,17 +217,18 @@
     const relLinks = [
       ...(rel.tools || []).map((t) => byId(C, t)).filter(Boolean).map((t) => `<a class="btn small secondary" href="#/tool/${t.id}">${esc(t.title)}</a>`),
       ...(rel.algo || []).map((a) => byId(A, a)).filter(Boolean).map((a) => `<a class="btn small secondary" href="#/algo/${a.id}">${esc(a.title)}</a>`),
-      rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">Quiz: ${Q.filter((q) => q.topic === rel.quiz).length} questions</a>` : ""
+      rel.quiz ? `<a class="btn small" href="#/quiz/${rel.quiz}">${t("Quiz: {n} questions", { n: Q.filter((q) => q.topic === rel.quiz).length })}</a>` : ""
     ].join("");
-    return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>${bmButton("module:" + m.id)}`) + `
-      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">Draft</span>Drafted from the cited guidelines and awaiting faculty review.</div>` : ""}
-      <details class="card toc"><summary>Contents</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
+    return head(m.title, m.short, `<div class="chips">${statusChip(m.status)}${m.audience.map((a) => `<span class="chip">${esc(t(a))}</span>`).join("")}${enChip(m)}</div>${bmButton("module:" + m.id)}`) + `
+      ${m._tr ? `<div class="callout lang-note"><span class="tag">हिन्दी</span>${m._trStatus === "reviewed" && m._trReviewer ? esc(t("Hindi translation reviewed by {r}.", { r: m._trReviewer })) : t("Hindi translation: draft, awaiting clinical review. Drug names, doses and units are kept in English.")}</div>` : ""}
+      ${m.status !== "reviewed" ? `<div class="callout draft"><span class="tag">${t("Draft")}</span>${t("Drafted from the cited guidelines and awaiting faculty review.")}</div>` : ""}
+      <details class="card toc"><summary>${t("Contents")}</summary><ol>${m.sections.map((s, i) => `<li><a href="#/module/${m.id}?s=${i}">${esc(s.h)}</a></li>`).join("")}</ol></details>
       ${m.sections.map((s, i) => `<section id="s${i}" data-i="${i}"><h2>${esc(s.h)}</h2>${s.html}</section>`).join("")}
-      ${relLinks ? `<h2>Practise and apply</h2><div class="btn-row">${relLinks}</div>` : ""}
-      <h2>Sources</h2>
+      ${relLinks ? `<h2>${t("Practise and apply")}</h2><div class="btn-row">${relLinks}</div>` : ""}
+      <h2>${t("Sources")}</h2>
       <ol class="refs">${m.refs.map((r) => `<li>${cite(r.pmid, r.text)}</li>`).join("")}</ol>
-      <p><a href="#/refs">All references by category ›</a></p>
-      <footer class="page-foot">Last updated ${esc(m.updated)}${m.reviewer ? ` · Reviewed by ${esc(m.reviewer)} on ${esc(m.reviewed)}` : ""}</footer>`;
+      <p><a href="#/refs">${t("All references by category ›")}</a></p>
+      <footer class="page-foot">${esc(t("Last updated {d}", { d: m.updated }))}${m.reviewer ? " · " + esc(t("Reviewed by {r} on {d}", { r: m.reviewer, d: m.reviewed })) : ""}</footer>`;
   }
   let readObs = null;
   function watchReading(id) {
@@ -229,17 +251,17 @@
   }
   function quizMenu() {
     const all = quizStats();
-    return head("Quiz", all.seen ? `${all.seen} of ${Q.length} answered · ${all.pct}% correct` : "Progress is stored on this device only") + `
+    return head(t("Quiz"), all.seen ? t("{a} of {b} answered · {p}% correct", { a: all.seen, b: Q.length, p: all.pct }) : t("Progress is stored on this device only")) + `
       <div class="btn-row">
-        <a class="btn" href="#/quiz/all">Mixed: all topics (${Q.length})</a>
-        <a class="btn secondary" href="#/quiz/missed" ${all.missed ? "" : 'aria-disabled="true" style="opacity:.5;pointer-events:none"'}>Review missed (${all.missed})</a>
+        <a class="btn" href="#/quiz/all">${t("Mixed: all topics ({n})", { n: Q.length })}</a>
+        <a class="btn secondary" href="#/quiz/missed" ${all.missed ? "" : 'aria-disabled="true" style="opacity:.5;pointer-events:none"'}>${t("Review missed ({n})", { n: all.missed })}</a>
       </div>
-      <div class="section-label">By topic</div>
+      <div class="section-label">${t("By topic")}</div>
       <ul class="list">${M.filter((m) => Q.some((q) => q.topic === m.id)).map((m) => {
         const s = quizStats(m.id);
-        return row(`#/quiz/${m.id}`, "quiz", m.title, `${s.seen}/${s.total} answered${s.seen ? ` · ${s.pct}% correct` : ""}`);
+        return row(`#/quiz/${m.id}`, "quiz", m.title, t("{a}/{b} answered", { a: s.seen, b: s.total }) + (s.seen ? t(" · {p}% correct", { p: s.pct }) : ""));
       }).join("")}</ul>
-      <div class="btn-row"><button class="btn small secondary" id="resetQuiz">Reset quiz progress</button></div>`;
+      <div class="btn-row"><button class="btn small secondary" id="resetQuiz">${t("Reset quiz progress")}</button></div>`;
   }
   let session = null;
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -251,18 +273,18 @@
     return true;
   }
   function quizRun(key) {
-    if (!session || session.key !== key) { if (!startQuiz(key)) return head("Quiz") + `<p>No questions here yet.</p><a class="btn" href="#/quiz">Back to quiz</a>`; }
+    if (!session || session.key !== key) { if (!startQuiz(key)) return head(t("Quiz")) + `<p>${t("No questions here yet.")}</p><a class="btn" href="#/quiz">${t("Back to quiz")}</a>`; }
     const s = session;
     if (s.i >= s.ids.length) {
       const pct = Math.round((100 * s.score) / s.ids.length);
       session = null;
-      return `<h1>Done</h1><div class="score"><div class="big">${pct}%</div>${s.score} of ${s.ids.length} correct</div>
-        <div class="btn-row">${key === "qod" ? "" : `<button class="btn" id="again">Try again</button>`}<a class="btn secondary" href="#/quiz">All quizzes</a></div>`;
+      return `<h1>${t("Done")}</h1><div class="score"><div class="big">${pct}%</div>${t("{a} of {b} correct", { a: s.score, b: s.ids.length })}</div>
+        <div class="btn-row">${key === "qod" ? "" : `<button class="btn" id="again">${t("Try again")}</button>`}<a class="btn secondary" href="#/quiz">${t("All quizzes")}</a></div>`;
     }
     const q = byId(Q, s.ids[s.i]);
     const mod = byId(M, q.topic);
     return `<div class="q-progress"><div style="width:${(100 * s.i) / s.ids.length}%"></div></div>
-      <p class="muted">${key === "qod" ? "Question of the day" : `Question ${s.i + 1} of ${s.ids.length}`} · ${esc(mod ? mod.title : q.topic)}</p>
+      <p class="muted">${key === "qod" ? t("Question of the day") : t("Question {a} of {b}", { a: s.i + 1, b: s.ids.length })} · ${esc(mod ? mod.title : q.topic)}${enChip(q)}</p>
       <h1 class="qstem">${esc(q.stem)}</h1>
       <div id="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>
       <div id="explain"></div>`;
@@ -283,16 +305,16 @@
       if (bi === q.answer) b.classList.add("correct");
       else if (bi === i) b.classList.add("wrong");
     });
-    $("#explain").innerHTML = `<div class="callout ${ok ? "pearl" : "warn"} explain"><span class="tag">${ok ? "Correct" : "Not quite"}</span>
-      <p>${esc(q.explain)}</p>${q.pmid ? `<p class="refs">Source: ${cite(q.pmid)}</p>` : ""}
-      <p><a href="#/module/${q.topic}">Read the module</a></p></div>
-      <div class="btn-row"><button class="btn" id="nextQ">${s.i + 1 < s.ids.length ? "Next question" : "See score"}</button></div>`;
+    $("#explain").innerHTML = `<div class="callout ${ok ? "pearl" : "warn"} explain"><span class="tag">${ok ? t("Correct") : t("Not quite")}</span>
+      <p>${esc(q.explain)}</p>${q.pmid ? `<p class="refs">${t("Source:")} ${cite(q.pmid)}</p>` : ""}
+      <p><a href="#/module/${q.topic}">${t("Read the module")}</a></p></div>
+      <div class="btn-row"><button class="btn" id="nextQ">${s.i + 1 < s.ids.length ? t("Next question") : t("See score")}</button></div>`;
     $("#nextQ").focus();
   }
 
   /* ---------- tools ---------- */
   function tools() {
-    return head("Tools", "Bedside calculators. Confirm doses against your local formulary.") +
+    return head(t("Tools"), t("Bedside calculators. Confirm doses against your local formulary.")) + (NCC.lang() !== "en" ? `<p class="muted">${t("Calculators are shown in English so that doses and units stay unambiguous.")}</p>` : "") +
       `<ul class="list">${C.map((c) => row(`#/tool/${c.id}`, "calc", c.title, c.short)).join("")}</ul>`;
   }
   let calcState = {};
@@ -316,18 +338,18 @@
     return head(c.title, c.short, bmButton("tool:" + c.id)) + `
       <form class="card" id="calcForm" onsubmit="return false">${fieldHtml}</form>
       <div id="calcOut" aria-live="polite"></div>
-      <div class="btn-row"><button class="btn small secondary" id="calcReset">Clear</button>${mod ? `<a class="btn small secondary" href="#/module/${mod.id}">Module: ${esc(mod.title)}</a>` : ""}</div>
-      ${c.pmid ? `<p class="refs">Source: ${cite(c.pmid)}</p>` : ""}`;
+      <div class="btn-row"><button class="btn small secondary" id="calcReset">${t("Clear")}</button>${mod ? `<a class="btn small secondary" href="#/module/${mod.id}">${esc(t("Module: {t}", { t: mod.title }))}</a>` : ""}</div>
+      ${c.pmid ? `<p class="refs">${t("Source:")} ${cite(c.pmid)}</p>` : ""}`;
   }
   function recalc(c) {
     let out;
     try { out = c.compute(calcState); } catch (e) { out = null; }
-    $("#calcOut").innerHTML = out ? `<div class="result ${out.alert ? "alert" : ""}"><div class="big">${out.big}</div><div>${esc(out.label || "")}</div>${out.html || ""}</div>` : `<p class="muted">Complete the fields to see the result.</p>`;
+    $("#calcOut").innerHTML = out ? `<div class="result ${out.alert ? "alert" : ""}"><div class="big">${out.big}</div><div>${esc(out.label || "")}</div>${out.html || ""}</div>` : `<p class="muted">${t("Complete the fields to see the result.")}</p>`;
   }
 
   /* ---------- pathways ---------- */
   function algoList() {
-    return head("Pathways", "Step through an algorithm one decision at a time") +
+    return head(t("Pathways"), t("Step through an algorithm one decision at a time")) +
       `<ul class="list">${A.map((a) => row(`#/algo/${a.id}`, "path", a.title, a.short)).join("")}</ul>`;
   }
   function algoView(id, pathStr) {
@@ -338,13 +360,13 @@
     const node = a.nodes[path[path.length - 1]];
     const trail = path.map((n, i) => i < path.length - 1 ? `<a href="#/algo/${a.id}/${path.slice(0, i + 1).join(",")}">${esc(a.nodes[n].title)}</a>` : `<strong>${esc(a.nodes[n].title)}</strong>`).join(" › ");
     const opts = (node.options || []).map((o) => `<a class="btn secondary" href="#/algo/${a.id}/${path.concat(o.next).join(",")}"><span>${esc(o.label)}</span><span aria-hidden="true">→</span></a>`).join("");
-    return head(a.title, a.short, `<div class="chips">${statusChip(a.status)}</div>${bmButton("algo:" + a.id)}`) + `
+    return head(a.title, a.short, `<div class="chips">${statusChip(a.status)}${enChip(a)}</div>${bmButton("algo:" + a.id)}`) + `
       <div class="path-trail">${trail}</div>
       <div class="card path-node"><h2>${esc(node.title)}</h2>${node.html}
-        ${opts ? `<div class="path-opts">${opts}</div>` : `<p class="muted"><strong>End of pathway.</strong></p>`}
+        ${opts ? `<div class="path-opts">${opts}</div>` : `<p class="muted"><strong>${t("End of pathway.")}</strong></p>`}
       </div>
-      <div class="btn-row">${path.length > 1 ? `<a class="btn small secondary" href="#/algo/${a.id}">Restart</a>` : ""}<a class="btn small secondary" href="#/module/${a.module}">Read the module</a></div>
-      ${a.pmid ? `<p class="refs">Based on: ${cite(a.pmid)}</p>` : ""}`;
+      <div class="btn-row">${path.length > 1 ? `<a class="btn small secondary" href="#/algo/${a.id}">${t("Restart")}</a>` : ""}<a class="btn small secondary" href="#/module/${a.module}">${t("Read the module")}</a></div>
+      ${a.pmid ? `<p class="refs">${t("Based on:")} ${cite(a.pmid)}</p>` : ""}`;
   }
 
   /* ---------- saved ---------- */
@@ -354,10 +376,10 @@
       const src = type === "module" ? byId(M, id) : type === "tool" ? byId(C, id) : byId(A, id);
       if (!src) return "";
       const [ico, label] = type === "module" ? ["book", "Module"] : type === "tool" ? ["calc", "Tool"] : ["path", "Pathway"];
-      return row(`#/${type}/${id}`, ico, src.title, label);
+      return row(`#/${type}/${id}`, ico, src.title, t(label));
     }).join("");
-    return head("Saved", "Your bookmarks, for quick access at the bedside") +
-      (items ? `<ul class="list">${items}</ul>` : `<p class="muted">Tap ☆ Save on any module, tool or pathway to keep it here.</p>`);
+    return head(t("Saved"), t("Your bookmarks, for quick access at the bedside")) +
+      (items ? `<ul class="list">${items}</ul>` : `<p class="muted">${t("Tap ☆ Save on any module, tool or pathway to keep it here.")}</p>`);
   }
 
   /* ---------- search ---------- */
@@ -392,24 +414,24 @@
       return { it, score: terms.reduce((n, t) => n + (it.title.toLowerCase().includes(t) ? 3 : 1), 0) };
     }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 30);
     return hits.length
-      ? `<ul class="list">${hits.map(({ it }) => `<li><a href="${it.href}"><span class="ico">${icon(KIND_ICO[it.kind])}</span><span class="txt">${esc(it.title)}<span class="sub">${it.kind} · <span class="search-hit">${snippet(it.text, terms)}</span></span></span></a></li>`).join("")}</ul>`
-      : `<p class="muted">No results for "${esc(q)}".</p>`;
+      ? `<ul class="list">${hits.map(({ it }) => `<li><a href="${it.href}"><span class="ico">${icon(KIND_ICO[it.kind])}</span><span class="txt">${esc(it.title)}<span class="sub">${t(it.kind)} · <span class="search-hit">${snippet(it.text, terms)}</span></span></span></a></li>`).join("")}</ul>`
+      : `<p class="muted">${t("No results for \"{q}\".", { q: esc(q) })}</p>`;
   }
   function search(q) {
-    return head("Search") + `
-      <form id="searchForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Search modules, tools, pathways, questions" aria-label="Search"></form>
+    return head(t("Search")) + `
+      <form id="searchForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="${esc(t("Search modules, tools, pathways, questions"))}" aria-label="${esc(t("Search"))}"></form>
       <div id="searchResults" style="margin-top:1rem">${searchResults(q)}</div>`;
   }
 
   /* ---------- about (sections live in Firestore "about"; review count and notice button are added here) ---------- */
   function about() {
     const reviewed = M.filter((m) => m.status === "reviewed").length;
-    const secs = NCC.about || [];
-    const status = `<h2>Review status</h2><p>${reviewed} of ${M.length} modules have been faculty reviewed. Draft content is labelled on every page.</p>`;
+    const secs = (NCC.about || []).map(NCC.locAbout);
+    const status = `<h2>${t("Review status")}</h2><p>${t("{a} of {b} modules have been faculty reviewed. Draft content is labelled on every page.", { a: reviewed, b: M.length })}</p>`;
     const status2 = status + teamBlock();
-    return head("About", APP) + secs.map((s, i) => `${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${s.html}${i === 0 ? status2 : ""}`).join("") + (secs.length ? "" : status2) + `
-      <h2>References</h2><p>Every source cited in the toolkit, in AMA style and grouped by topic: <a href="#/refs">References</a>.</p>
-      <div class="btn-row"><button class="btn small secondary" id="showDisclaimer">Show the first-launch notice</button></div>`;
+    return head(t("About"), APP) + secs.map((s, i) => `${s.h ? `<h2>${esc(s.h)}</h2>` : ""}${s.html}${i === 0 ? status2 : ""}`).join("") + (secs.length ? "" : status2) + `
+      <h2>${t("References")}</h2><p>${t("Every source cited in the toolkit, in AMA style and grouped by topic:")} <a href="#/refs">${t("References")}</a>.</p>
+      <div class="btn-row"><button class="btn small secondary" id="showDisclaimer">${t("Show the first-launch notice")}</button></div>`;
   }
 
   /* ---------- content team + world map (Firestore "contributors") ---------- */
@@ -428,8 +450,8 @@
     const T = NCC.team || [];
     if (!T.length) return "";
     const places = [...new Set(T.map((p) => p.country).filter(Boolean))];
-    return `<h2>Content team</h2>
-      <p class="muted">${T.length} contributor${T.length === 1 ? "" : "s"}${places.length ? " in " + places.length + (places.length === 1 ? " country" : " countries") : ""}</p>
+    return `<h2>${t("Content team")}</h2>
+      <p class="muted">${t(T.length === 1 ? "{n} contributor" : "{n} contributors", { n: T.length })}${places.length ? (places.length === 1 ? t(" in 1 country") : t(" in {n} countries", { n: places.length })) : ""}</p>
       <div class="card map-card">${worldMap(T)}</div>
       <ul class="team">${T.map((p) => `<li><b>${esc(p.name)}${p.credentials ? ", " + esc(p.credentials) : ""}</b>${p.role ? `<span class="chip">${esc(p.role)}</span>` : ""}
         ${p.affiliation ? `<span>${esc(p.affiliation)}</span>` : ""}${p.city || p.country ? `<small class="muted">${esc([p.city, p.country].filter(Boolean).join(", "))}</small>` : ""}</li>`).join("")}</ul>`;
@@ -447,12 +469,12 @@
       return `<details class="refcat" ${needle ? "open" : ""} style="--cat:${NCC.categoryColor(c)}"><summary><span>${esc(c)}</span><b>${items.length}</b></summary>
         <ol class="refs">${items.map((r) => `<li>${cite(r.pmid, r.text)}${r.url ? ` <a class="pmid" href="${esc(r.url)}" target="_blank" rel="noopener">Link</a>` : ""}${r.note ? `<br><small class="muted">${esc(r.note)}</small>` : ""}</li>`).join("")}</ol></details>`;
     }).join("");
-    return head("References", `${R.length} sources supporting the toolkit, grouped by topic`) + `
-      <form id="refsForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="Filter: author, trial, journal, year…" aria-label="Filter references"></form>
-      <div id="refsList" style="margin-top:1rem">${body || `<p class="muted">No references match.</p>`}</div>
-      <p class="muted" style="margin-top:1rem">Citations follow AMA style. Each PMID opens the PubMed record.</p>`;
+    return head(t("References"), t("{n} sources supporting the toolkit, grouped by topic", { n: R.length })) + `
+      <form id="refsForm" role="search"><input type="search" name="q" value="${esc(q || "")}" placeholder="${esc(t("Filter: author, trial, journal, year…"))}" aria-label="${esc(t("Filter: author, trial, journal, year…"))}"></form>
+      <div id="refsList" style="margin-top:1rem">${body || `<p class="muted">${t("No references match.")}</p>`}</div>
+      <p class="muted" style="margin-top:1rem">${t("Citations follow AMA style. Each PMID opens the PubMed record.")}</p>`;
   }
-  function notFound() { return head("Not found") + `<p><a href="#/">Go home</a></p>`; }
+  function notFound() { return head(t("Not found")) + `<p><a href="#/">${t("Go home")}</a></p>`; }
 
   /* ---------- router ---------- */
   function parse() {
@@ -512,8 +534,8 @@
     if (e.target.id === "resetQuiz") {
       const b = e.target;
       if (b.dataset.armed) { store.set("quiz", {}); render(); return; }
-      b.dataset.armed = "1"; b.textContent = "Tap again to erase all quiz progress";
-      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Reset quiz progress"; } }, 4000);
+      b.dataset.armed = "1"; b.textContent = t("Tap again to erase all quiz progress");
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t("Reset quiz progress"); } }, 4000);
       return;
     }
     if (e.target.id === "showDisclaimer") return disclaimer(true);
@@ -585,11 +607,11 @@
     const wrap = document.createElement("div");
     wrap.className = "modal-back";
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-      <h2 id="dlgT" style="margin-top:0">Before you start</h2>
-      <p>The ${APP} is for <strong>education</strong>. It does not replace clinical judgement, senior advice, or your hospital's protocols.</p>
-      <p>Verify every drug dose against current product information and your local formulary. Some content is still a <strong>draft</strong> awaiting faculty review and is labelled as such.</p>
-      <p class="muted">Visits and use of the educational content are tracked anonymously (visit counts, country, Google Analytics) to support outreach and engagement analysis. No names, emails, logins or patient information are collected. Details are on the About page.</p>
-      <div class="btn-row"><button class="btn" id="dlgOk">I understand</button></div></div>`;
+      <h2 id="dlgT" style="margin-top:0">${t("Before you start")}</h2>
+      <p>${t("The {app} is for <strong>education</strong>. It does not replace clinical judgement, senior advice, or your hospital's protocols.", { app: APP })}</p>
+      <p>${t("Verify every drug dose against current product information and your local formulary. Some content is still a <strong>draft</strong> awaiting faculty review and is labelled as such.")}</p>
+      <p class="muted">${t("Visits and use of the educational content are tracked anonymously (visit counts, country, Google Analytics) to support outreach and engagement analysis. No names, emails, logins or patient information are collected. Details are on the About page.")}</p>
+      <div class="btn-row"><button class="btn" id="dlgOk">${t("I understand")}</button></div></div>`;
     document.body.appendChild(wrap);
     $("#dlgOk", wrap).focus();
     $("#dlgOk", wrap).addEventListener("click", () => { store.set("disclaimer", true); wrap.remove(); });
@@ -602,16 +624,16 @@
     NCC.getStats().then((s) => {
       if (!s || !el.isConnected) return;
       let names = s.countries;
-      try { const dn = new Intl.DisplayNames(["en"], { type: "region" }); names = s.countries.map((c) => dn.of(c) || c); } catch (e) { /* ignore */ }
+      try { const dn = new Intl.DisplayNames([NCC.lang()], { type: "region" }); names = s.countries.map((c) => dn.of(c) || c); } catch (e) { /* ignore */ }
       names = names.slice().sort();
       const fmt = (n) => Number(n).toLocaleString("en-IN");
       const bits = [];
-      if (s.visits) bits.push(`<span><b>${fmt(s.visits)}</b> visits</span>`);
-      if (names.length) bits.push(`<span title="${esc(names.join(", "))}"><b>${names.length}</b> ${names.length === 1 ? "country" : "countries"}</span>`);
-      if (s.updated) bits.push(`<span>Content updated ${esc(new Date(s.updated).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))}</span>`);
+      if (s.visits) bits.push(`<span><b>${fmt(s.visits)}</b> ${t("visits")}</span>`);
+      if (names.length) bits.push(`<span title="${esc(names.join(", "))}"><b>${names.length}</b> ${names.length === 1 ? t("country") : t("countries")}</span>`);
+      if (s.updated) bits.push(`<span>${esc(t("Content updated {d}", { d: new Date(s.updated).toLocaleDateString(NCC.lang() === "hi" ? "hi-IN" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) }))}</span>`);
       if (!bits.length) return;
       el.innerHTML = `<div class="stats-row">${bits.join("")}</div>` +
-        (names.length ? `<details><summary>Countries reached</summary><p>${esc(names.join(" · "))}</p></details>` : "");
+        (names.length ? `<details><summary>${t("Countries reached")}</summary><p>${esc(names.join(" · "))}</p></details>` : "");
     });
   }
 
