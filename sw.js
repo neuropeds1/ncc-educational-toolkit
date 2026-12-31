@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION on every content release so phones pick up changes. */
-const VERSION = "ncc-v0.7.1";
+const VERSION = "ncc-v0.7.2";
 const FILES = [
   "./", "index.html", "css/app.css", "js/app.js", "js/calculators.js", "js/firebase-config.js", "js/content-sync.js", "js/analytics.js",
   "content/modules.js", "content/quiz.js", "content/algorithms.js", "content/references.js", "content/about.js", "content/team.js", "js/worldmap.js", "js/citations.js",
@@ -7,7 +7,8 @@ const FILES = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" bypasses the browser HTTP cache, so a new version never stores stale copies of files.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -27,7 +28,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(VERSION).then((cache) =>
       cache.match(req, { ignoreSearch: true }).then((hit) => {
-        const net = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+        const net = fetch(req, { cache: "no-cache" }).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
         return hit || net;
       })
     )

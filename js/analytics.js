@@ -86,22 +86,25 @@
   NCC.getStats = async function () {
     const KEY = "ncc.stats";
     let cached = null;
-    try { cached = JSON.parse(sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || "null"); } catch (e) { /* ignore */ }
-    try { if (sessionStorage.getItem(KEY)) return cached; } catch (e) { /* ignore */ }
+    try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* ignore */ }
+    // Re-read at most every 10 minutes; a failed read is never cached.
+    if (cached && cached.at && Date.now() - cached.at < 6e5 && cached.visits) return cached;
     if (!navigator.onLine || !location.protocol.startsWith("http")) return cached;
     try {
       const [u, m] = await Promise.all([
         fetch(`${api}/Stats/usage?key=${cfg.apiKey}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
         fetch(`${api}/meta/content?key=${cfg.apiKey}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
       ]);
-      const f = (u && u.fields) || {};
+      if (!u || !u.fields) return cached && cached.visits ? cached : null;
+      const f = u.fields;
       const stats = {
         visits: f.count ? Number(f.count.integerValue || 0) : 0,
         countries: ((f.countries && f.countries.arrayValue && f.countries.arrayValue.values) || []).map((v) => v.stringValue).filter(Boolean),
-        updated: m && m.fields && m.fields.updated ? m.fields.updated.timestampValue : null
+        updated: m && m.fields && m.fields.updated ? m.fields.updated.timestampValue : null,
+        at: Date.now()
       };
       const s = JSON.stringify(stats);
-      try { sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(KEY, s); } catch (e) { /* ignore */ }
       return stats;
     } catch (e) { return cached; }
   };
